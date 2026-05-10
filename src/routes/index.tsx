@@ -327,7 +327,7 @@ function SchedulePage() {
           {grouped.map(([date, shows]) => (
             <section key={date}>
               <h2 className="mb-4 flex items-baseline gap-3 font-display text-2xl font-bold">
-                <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                <span className="text-foreground">
                   {formatDateHeading(date)}
                 </span>
                 <span className="text-xs font-normal text-muted-foreground">
