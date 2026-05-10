@@ -6,7 +6,8 @@ import { getThisWeek, triggerRefresh, type WeekShow } from "@/lib/schedule.funct
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Play, RefreshCw, Sparkles } from "lucide-react";
+import { ExternalLink, Pause, Play, RefreshCw, Sparkles } from "lucide-react";
+import { useSpotifyPlayer } from "@/components/spotify-player";
 
 export const Route = createFileRoute("/")({
   component: SchedulePage,
