@@ -43,6 +43,21 @@ const PRIORITY_VENUES = [
   "masonic",
 ];
 
+// Fix known foopee misspellings.
+const VENUE_FIXES: Record<string, string> = {
+  "castro theataer": "Castro Theatre",
+  "castro theater": "Castro Theatre",
+};
+
+function fixVenue(v: string): string {
+  // Split off the ", S.F." suffix, normalize the name part, recombine.
+  const m = v.match(/^(.*?)(,\s*s\.?\s*f\.?\s*)$/i);
+  const name = (m ? m[1] : v).trim();
+  const suffix = m ? m[2] : "";
+  const fix = VENUE_FIXES[name.toLowerCase()];
+  return (fix ?? name) + suffix;
+}
+
 function venueKey(v: string): string {
   // Strip ", S.F." / ", SF" suffix and any street address, then lower-case.
   return v
