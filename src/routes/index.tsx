@@ -47,15 +47,19 @@ function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][stri
         type="button"
         onClick={() => {
           if (hasTrack) play(track!.spotify_track_id!, band);
-          else window.open(link, "_blank", "noopener,noreferrer");
         }}
-        aria-label={`Play ${band} on Spotify`}
-        disabled={!hasTrack && !link}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground shadow-[0_0_18px_-4px_var(--primary)] transition hover:scale-105 ${
-          isCurrent
-            ? "bg-gradient-to-br from-secondary to-primary"
-            : "bg-gradient-to-br from-primary to-secondary"
-        } ${!hasTrack ? "opacity-60" : ""}`}
+        aria-label={hasTrack ? `Play ${band}` : `${band} — no Spotify match`}
+        title={hasTrack ? `Play ${band}` : "No Spotify match"}
+        disabled={!hasTrack}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground transition ${
+          hasTrack
+            ? `${
+                isCurrent
+                  ? "bg-gradient-to-br from-secondary to-primary"
+                  : "bg-gradient-to-br from-primary to-secondary"
+              } shadow-[0_0_18px_-4px_var(--primary)] hover:scale-105 cursor-pointer`
+            : "bg-muted/60 text-muted-foreground cursor-not-allowed"
+        }`}
       >
         {showPause ? (
           <Pause className="h-4 w-4 fill-current" />
