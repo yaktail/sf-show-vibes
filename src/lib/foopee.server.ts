@@ -57,7 +57,8 @@ export async function getCurrentWeekPageUrls(today = new Date()): Promise<string
   while ((mm = rangeRe.exec(html))) {
     const range = parseRange(mm[2].trim(), year);
     if (!range) continue;
-    matches.push({ url: mm[1], start: range[0], end: range[1] });
+    const url = mm[1].startsWith("http") ? mm[1] : BASE + mm[1];
+    matches.push({ url, start: range[0], end: range[1] });
   }
 
   // Pick all weeks that overlap [today, today+6]
