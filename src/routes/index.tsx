@@ -43,6 +43,21 @@ const PRIORITY_VENUES = [
   "masonic",
 ];
 
+// Fix known foopee misspellings.
+const VENUE_FIXES: Record<string, string> = {
+  "castro theataer": "Castro Theatre",
+  "castro theater": "Castro Theatre",
+};
+
+function fixVenue(v: string): string {
+  // Split off the ", S.F." suffix, normalize the name part, recombine.
+  const m = v.match(/^(.*?)(,\s*s\.?\s*f\.?\s*)$/i);
+  const name = (m ? m[1] : v).trim();
+  const suffix = m ? m[2] : "";
+  const fix = VENUE_FIXES[name.toLowerCase()];
+  return (fix ?? name) + suffix;
+}
+
 function venueKey(v: string): string {
   // Strip ", S.F." / ", SF" suffix and any street address, then lower-case.
   return v
@@ -94,14 +109,10 @@ function BandRow({
         aria-label={hasTrack ? `Play ${band}` : `${band} — no Spotify match`}
         title={hasTrack ? `Play ${band}` : "No Spotify match"}
         disabled={!hasTrack}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground transition ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
           hasTrack
-            ? `${
-                isCurrent
-                  ? "bg-gradient-to-br from-secondary to-primary"
-                  : "bg-gradient-to-br from-primary to-secondary"
-              } shadow-[0_0_18px_-4px_var(--primary)] hover:scale-105 cursor-pointer`
-            : "bg-muted/60 text-muted-foreground cursor-not-allowed"
+            ? `bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer`
+            : "bg-muted text-muted-foreground cursor-not-allowed"
         }`}
       >
         {showPause ? (
@@ -140,11 +151,10 @@ function BandRow({
 function ShowCard({ show }: { show: WeekShow }) {
   return (
     <article
-      className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/40 p-5 backdrop-blur-md transition hover:border-primary/40 hover:shadow-[0_0_30px_-12px_var(--primary)]"
+      className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 transition hover:border-primary/40"
     >
-      <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition group-hover:opacity-100" />
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-lg font-semibold text-foreground">{show.venue}</h3>
+        <h3 className="font-display text-lg font-semibold text-foreground">{fixVenue(show.venue)}</h3>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {show.show_time && (
             <span className="rounded-full bg-muted/60 px-2 py-0.5">{show.show_time}</span>
@@ -221,18 +231,14 @@ function SchedulePage() {
 
   return (
     <div className="min-h-screen">
-      <header className="relative overflow-hidden border-b border-border/40">
-        <div className="pointer-events-none absolute inset-0 opacity-60 [background:var(--gradient-hero)] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
+      <header className="border-b border-border">
         <div className="relative mx-auto max-w-5xl px-4 py-12 sm:py-16">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1 text-xs uppercase tracking-widest text-muted-foreground backdrop-blur">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs uppercase tracking-widest text-muted-foreground">
             <Sparkles className="h-3 w-3 text-primary" />
             this week in san francisco
           </div>
-          <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.05] text-foreground sm:text-6xl">
-            SF Live Music{" "}
-            <span className="bg-gradient-to-r from-primary via-primary-glow to-secondary bg-clip-text text-transparent">
-              This Week
-            </span>
+          <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.05] text-foreground sm:text-6xl">
+            SF Live Music <span className="italic text-primary">This Week</span>
           </h1>
           <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
             Every show in San Francisco for the next 7 days. Tap a band to preview a track.
@@ -268,7 +274,7 @@ function SchedulePage() {
               <SelectItem value="all">All venues</SelectItem>
               {venues.map((v) => (
                 <SelectItem key={v} value={v}>
-                  {v}
+                  {fixVenue(v)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -289,7 +295,7 @@ function SchedulePage() {
             onClick={() => refreshMut.mutate()}
             disabled={refreshMut.isPending}
             size="sm"
-            className="ml-auto bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90"
+            className="ml-auto"
           >
             <RefreshCw className={`mr-2 h-4 w-4 ${refreshMut.isPending ? "animate-spin" : ""}`} />
             {refreshMut.isPending ? "Refreshing…" : "Refresh"}
@@ -317,7 +323,7 @@ function SchedulePage() {
           {grouped.map(([date, shows]) => (
             <section key={date}>
               <h2 className="mb-4 flex items-baseline gap-3 font-display text-2xl font-bold">
-                <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                <span className="text-foreground">
                   {formatDateHeading(date)}
                 </span>
                 <span className="text-xs font-normal text-muted-foreground">
