@@ -36,41 +36,88 @@ export type SpotifyMatch = {
   spotify_url: string | null;
   preview_url: string | null;
   artist_name: string | null;
+  top_track_ids: string[];
 };
 
-// Search Spotify for the band and return the top track from the most likely
-// match. We use a track search (instead of strict artist matching) so every
-// band gets a playable track when Spotify has anything for that name.
+const EMPTY: SpotifyMatch = {
+  spotify_track_id: null,
+  spotify_url: null,
+  preview_url: null,
+  artist_name: null,
+  top_track_ids: [],
+};
+
+function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "")
+    .trim();
+}
+
+// Find the band on Spotify (artist search), then return their top tracks.
+// We search artists explicitly so we match the band itself, not a track whose
+// title happens to contain the band's name.
 export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatch> {
   const token = await getAccessToken();
-  const q = encodeURIComponent(bandName);
+  const target = normalize(bandName);
 
-  const tRes = await fetch(
-    `https://api.spotify.com/v1/search?q=${q}&type=track&limit=1&market=US`,
+  // 1) Artist search — quoted exact + fuzzy fallback in one call via field filter.
+  const q = encodeURIComponent(`artist:"${bandName}"`);
+  const aRes = await fetch(
+    `https://api.spotify.com/v1/search?q=${q}&type=artist&limit=10`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  if (!tRes.ok) {
-    if (tRes.status === 429) throw new Error("Spotify rate limited");
-    return { spotify_track_id: null, spotify_url: null, preview_url: null, artist_name: null };
+  if (!aRes.ok) {
+    if (aRes.status === 429) throw new Error("Spotify rate limited");
+    return EMPTY;
   }
-  const tData = (await tRes.json()) as {
-    tracks?: {
-      items?: Array<{
-        id: string;
-        preview_url: string | null;
-        external_urls: { spotify: string };
-        artists: Array<{ name: string }>;
-      }>;
-    };
+  const aData = (await aRes.json()) as {
+    artists?: { items?: Array<{ id: string; name: string; popularity: number }> };
   };
-  const top = tData.tracks?.items?.[0];
-  if (!top) {
-    return { spotify_track_id: null, spotify_url: null, preview_url: null, artist_name: null };
+  let items = aData.artists?.items ?? [];
+
+  // Fallback: plain search if quoted artist filter returned nothing.
+  if (!items.length) {
+    const q2 = encodeURIComponent(bandName);
+    const aRes2 = await fetch(
+      `https://api.spotify.com/v1/search?q=${q2}&type=artist&limit=10`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (aRes2.ok) {
+      const aData2 = (await aRes2.json()) as typeof aData;
+      items = aData2.artists?.items ?? [];
+    }
   }
+  if (!items.length) return EMPTY;
+
+  // Prefer exact normalized name match; then highest popularity.
+  const exact = items.filter((a) => normalize(a.name) === target);
+  const pool = exact.length ? exact : items;
+  pool.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+  const artist = pool[0];
+
+  // 2) Top tracks for that artist.
+  const tRes = await fetch(
+    `https://api.spotify.com/v1/artists/${artist.id}/top-tracks?market=US`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!tRes.ok) return EMPTY;
+  const tData = (await tRes.json()) as {
+    tracks?: Array<{
+      id: string;
+      preview_url: string | null;
+      external_urls: { spotify: string };
+    }>;
+  };
+  const tracks = tData.tracks ?? [];
+  if (!tracks.length) return EMPTY;
+  const top = tracks[0];
   return {
     spotify_track_id: top.id,
     spotify_url: top.external_urls.spotify,
     preview_url: top.preview_url,
-    artist_name: top.artists?.[0]?.name ?? null,
+    artist_name: artist.name,
+    top_track_ids: tracks.slice(0, 10).map((t) => t.id),
   };
 }

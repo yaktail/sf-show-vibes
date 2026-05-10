@@ -33,12 +33,47 @@ function formatDateHeading(iso: string): string {
   return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
+// Venues we always pin to the top of each day, in this order.
+const PRIORITY_VENUES = [
+  "chapel",
+  "great american music hall",
+  "cafe du nord",
+  "independent",
+  "bottom of the hill",
+  "masonic",
+];
+
+function venueKey(v: string): string {
+  // Strip ", S.F." / ", SF" suffix and any street address, then lower-case.
+  return v
+    .toLowerCase()
+    .replace(/,.*$/, "")
+    .trim();
+}
+
+function priorityRank(venue: string): number {
+  const k = venueKey(venue);
+  const i = PRIORITY_VENUES.indexOf(k);
+  return i === -1 ? PRIORITY_VENUES.length : i;
+}
+
+function isSfVenue(venue: string): boolean {
+  // foopee tags SF venues with ", S.F." / ", S.f." / ", SF" suffix.
+  return /,\s*s\.?\s*f\.?\s*$/i.test(venue) || /,\s*s\.?f\.?,/i.test(venue);
+}
+
 function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][string] }) {
   const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
   const link =
     track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
-  const hasTrack = !!track?.spotify_track_id;
-  const isCurrent = hasTrack && currentTrackId === track!.spotify_track_id;
+  const queue =
+    track?.top_track_ids && track.top_track_ids.length
+      ? track.top_track_ids
+      : track?.spotify_track_id
+        ? [track.spotify_track_id]
+        : [];
+  const hasTrack = queue.length > 0;
+  const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
 
   return (
@@ -46,7 +81,7 @@ function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][stri
       <button
         type="button"
         onClick={() => {
-          if (hasTrack) play(track!.spotify_track_id!, band);
+          if (hasTrack) play(queue, band);
         }}
         aria-label={hasTrack ? `Play ${band}` : `${band} — no Spotify match`}
         title={hasTrack ? `Play ${band}` : "No Spotify match"}
@@ -136,6 +171,7 @@ function SchedulePage() {
   });
 
   const [venueFilter, setVenueFilter] = useState<string>("all");
+  const [sfOnly, setSfOnly] = useState<boolean>(false);
 
   const venues = useMemo(() => {
     const set = new Set<string>();
@@ -144,16 +180,27 @@ function SchedulePage() {
   }, [data]);
 
   const grouped = useMemo(() => {
-    const filtered = (data?.shows ?? []).filter(
-      (s) => venueFilter === "all" || s.venue === venueFilter,
-    );
+    const filtered = (data?.shows ?? []).filter((s) => {
+      if (venueFilter !== "all" && s.venue !== venueFilter) return false;
+      if (sfOnly && !isSfVenue(s.venue)) return false;
+      return true;
+    });
     const map = new Map<string, WeekShow[]>();
     for (const s of filtered) {
       if (!map.has(s.show_date)) map.set(s.show_date, []);
       map.get(s.show_date)!.push(s);
     }
+    // Sort shows within each day: priority venues first, then alpha.
+    for (const [, list] of map) {
+      list.sort((a, b) => {
+        const pa = priorityRank(a.venue);
+        const pb = priorityRank(b.venue);
+        if (pa !== pb) return pa - pb;
+        return a.venue.localeCompare(b.venue);
+      });
+    }
     return Array.from(map.entries());
-  }, [data, venueFilter]);
+  }, [data, venueFilter, sfOnly]);
 
   const totalShows = grouped.reduce((n, [, s]) => n + s.length, 0);
 
@@ -214,6 +261,15 @@ function SchedulePage() {
           <span className="text-sm text-muted-foreground">
             <span className="font-semibold text-foreground">{totalShows}</span> shows
           </span>
+          <label className="ml-2 flex cursor-pointer items-center gap-2 rounded-full border border-border/60 bg-background/40 px-3 py-1.5 text-sm text-foreground transition hover:border-primary/60">
+            <input
+              type="checkbox"
+              checked={sfOnly}
+              onChange={(e) => setSfOnly(e.target.checked)}
+              className="h-4 w-4 cursor-pointer accent-primary"
+            />
+            SF shows only
+          </label>
           <Button
             onClick={() => refreshMut.mutate()}
             disabled={refreshMut.isPending}

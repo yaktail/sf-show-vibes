@@ -17,6 +17,7 @@ export type WeekShow = {
       spotify_track_id: string | null;
       spotify_url: string | null;
       artist_name: string | null;
+      top_track_ids: string[];
     }
   >;
 };
@@ -46,13 +47,23 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
   const bandSet = new Set<string>();
   for (const s of shows ?? []) for (const b of s.bands ?? []) bandSet.add(b);
 
-  let trackMap = new Map<string, { spotify_track_id: string | null; spotify_url: string | null; artist_name: string | null }>();
+  let trackMap = new Map<string, { spotify_track_id: string | null; spotify_url: string | null; artist_name: string | null; top_track_ids: string[] }>();
   if (bandSet.size) {
     const { data: tracks } = await supabaseAdmin
       .from("band_tracks")
-      .select("band_name, spotify_track_id, spotify_url, artist_name")
+      .select("band_name, spotify_track_id, spotify_url, artist_name, top_track_ids")
       .in("band_name", Array.from(bandSet));
-    trackMap = new Map((tracks ?? []).map((t) => [t.band_name, t]));
+    trackMap = new Map(
+      (tracks ?? []).map((t) => [
+        t.band_name,
+        {
+          spotify_track_id: t.spotify_track_id,
+          spotify_url: t.spotify_url,
+          artist_name: t.artist_name,
+          top_track_ids: t.top_track_ids ?? [],
+        },
+      ]),
+    );
   }
 
   const { data: lastRun } = await supabaseAdmin
@@ -76,7 +87,7 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
       tracks: Object.fromEntries(
         (s.bands ?? []).map((b: string) => [
           b,
-          trackMap.get(b) ?? { spotify_track_id: null, spotify_url: null, artist_name: null },
+          trackMap.get(b) ?? { spotify_track_id: null, spotify_url: null, artist_name: null, top_track_ids: [] },
         ]),
       ),
     })),

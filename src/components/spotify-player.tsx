@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Music } from "lucide-react";
+import { Music, SkipForward } from "lucide-react";
 
 type SpotifyController = {
   loadUri: (uri: string) => void;
@@ -18,9 +18,11 @@ type SpotifyController = {
 };
 
 type Ctx = {
-  play: (trackId: string, label: string) => void;
+  play: (trackIds: string[], label: string) => void;
+  next: () => void;
   currentTrackId: string | null;
   isPlaying: boolean;
+  hasNext: boolean;
 };
 
 const SpotifyPlayerCtx = createContext<Ctx | null>(null);
@@ -36,9 +38,12 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<SpotifyController | null>(null);
   const apiReadyRef = useRef<Promise<any> | null>(null);
+  const queueRef = useRef<string[]>([]);
+  const indexRef = useRef<number>(0);
   const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
   const [currentLabel, setCurrentLabel] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [hasNext, setHasNext] = useState(false);
 
   // Load the Spotify iFrame API once.
   useEffect(() => {
@@ -64,12 +69,15 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
     });
   }, []);
 
-  const play = useCallback(async (trackId: string, label: string) => {
-    setCurrentTrackId(trackId);
-    setCurrentLabel(label);
+  const playTrackAt = useCallback(async (i: number) => {
+    const id = queueRef.current[i];
+    if (!id) return;
+    indexRef.current = i;
+    setCurrentTrackId(id);
+    setHasNext(i < queueRef.current.length - 1);
     const api = await apiReadyRef.current;
     if (!api || !containerRef.current) return;
-    const uri = `spotify:track:${trackId}`;
+    const uri = `spotify:track:${id}`;
 
     if (controllerRef.current) {
       controllerRef.current.loadUri(uri);
@@ -77,7 +85,6 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
       return;
     }
 
-    // Create the embed element on first play
     const el = document.createElement("div");
     containerRef.current.appendChild(el);
     api.createController(el, { uri, width: "100%", height: 80 }, (c: SpotifyController) => {
@@ -90,10 +97,25 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
     });
   }, []);
 
+  const play = useCallback(
+    (trackIds: string[], label: string) => {
+      if (!trackIds.length) return;
+      queueRef.current = trackIds;
+      setCurrentLabel(label);
+      void playTrackAt(0);
+    },
+    [playTrackAt],
+  );
+
+  const next = useCallback(() => {
+    const i = indexRef.current + 1;
+    if (i >= queueRef.current.length) return;
+    void playTrackAt(i);
+  }, [playTrackAt]);
+
   return (
-    <SpotifyPlayerCtx.Provider value={{ play, currentTrackId, isPlaying }}>
+    <SpotifyPlayerCtx.Provider value={{ play, next, currentTrackId, isPlaying, hasNext }}>
       {children}
-      {/* Floating player */}
       <div
         className={`fixed inset-x-0 bottom-0 z-50 transition-transform duration-300 ${
           currentTrackId ? "translate-y-0" : "translate-y-full"
@@ -104,7 +126,17 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
             {currentLabel && (
               <div className="flex items-center gap-2 px-2 pb-2 pt-1 text-xs text-muted-foreground">
                 <Music className="h-3 w-3 text-primary" />
-                <span className="truncate">Now playing — {currentLabel}</span>
+                <span className="truncate flex-1">Now playing — {currentLabel}</span>
+                <button
+                  type="button"
+                  onClick={next}
+                  disabled={!hasNext}
+                  title={hasNext ? "Next song by this band" : "No more tracks"}
+                  className="flex h-6 items-center gap-1 rounded-full border border-border/60 bg-background/60 px-2 text-[10px] uppercase tracking-wider text-foreground transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <SkipForward className="h-3 w-3" />
+                  Next
+                </button>
               </div>
             )}
             <div ref={containerRef} className="min-h-[80px] [&>*]:rounded-md" />

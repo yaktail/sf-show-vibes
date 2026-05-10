@@ -42,7 +42,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
     if (uniqueBands.length) {
       const { data: existing } = await supabaseAdmin
         .from("band_tracks")
-        .select("band_name, checked_at, spotify_track_id")
+        .select("band_name, checked_at, spotify_track_id, top_track_ids")
         .in("band_name", uniqueBands);
       const existingMap = new Map(
         (existing ?? []).map((b) => [b.band_name, b]),
@@ -51,6 +51,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         const row = existingMap.get(b);
         if (!row) return true;
         if (!row.spotify_track_id) return true; // retry misses
+        if (!row.top_track_ids || row.top_track_ids.length === 0) return true; // backfill
         return row.checked_at < staleCutoff;
       });
       for (const band of toEnrich) {
