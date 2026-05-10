@@ -155,11 +155,10 @@ function BandRow({
 function ShowCard({ show }: { show: WeekShow }) {
   return (
     <article
-      className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/40 p-5 backdrop-blur-md transition hover:border-primary/40 hover:shadow-[0_0_30px_-12px_var(--primary)]"
+      className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 transition hover:border-primary/40"
     >
-      <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition group-hover:opacity-100" />
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-lg font-semibold text-foreground">{show.venue}</h3>
+        <h3 className="font-display text-lg font-semibold text-foreground">{fixVenue(show.venue)}</h3>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {show.show_time && (
             <span className="rounded-full bg-muted/60 px-2 py-0.5">{show.show_time}</span>
