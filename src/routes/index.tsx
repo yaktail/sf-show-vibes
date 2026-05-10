@@ -299,7 +299,7 @@ function SchedulePage() {
             onClick={() => refreshMut.mutate()}
             disabled={refreshMut.isPending}
             size="sm"
-            className="ml-auto bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90"
+            className="ml-auto"
           >
             <RefreshCw className={`mr-2 h-4 w-4 ${refreshMut.isPending ? "animate-spin" : ""}`} />
             {refreshMut.isPending ? "Refreshing…" : "Refresh"}
