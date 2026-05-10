@@ -1,0 +1,1 @@
+ALTER TABLE public.band_tracks ADD COLUMN IF NOT EXISTS top_track_ids text[] NOT NULL DEFAULT '{}';
