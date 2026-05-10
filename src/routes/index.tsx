@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { getThisWeek, type WeekShow } from "@/lib/schedule.functions";
+import { getThisWeek, triggerRefresh, type WeekShow } from "@/lib/schedule.functions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Music } from "lucide-react";
+import { ExternalLink, Music, RefreshCw } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: SchedulePage,
