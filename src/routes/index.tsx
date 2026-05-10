@@ -109,14 +109,10 @@ function BandRow({
         aria-label={hasTrack ? `Play ${band}` : `${band} — no Spotify match`}
         title={hasTrack ? `Play ${band}` : "No Spotify match"}
         disabled={!hasTrack}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground transition ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
           hasTrack
-            ? `${
-                isCurrent
-                  ? "bg-gradient-to-br from-secondary to-primary"
-                  : "bg-gradient-to-br from-primary to-secondary"
-              } shadow-[0_0_18px_-4px_var(--primary)] hover:scale-105 cursor-pointer`
-            : "bg-muted/60 text-muted-foreground cursor-not-allowed"
+            ? `bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer`
+            : "bg-muted text-muted-foreground cursor-not-allowed"
         }`}
       >
         {showPause ? (
