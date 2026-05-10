@@ -22,13 +22,15 @@ export const Route = createFileRoute("/festivals")({
 function fmtRange(a: string, b: string): string {
   const s = new Date(a + "T00:00:00");
   const e = new Date(b + "T00:00:00");
-  const sm = s.toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  const em = e.toLocaleDateString("en-US", {
-    month: s.getMonth() === e.getMonth() ? undefined : "long",
-    day: "numeric",
-    year: "numeric",
-  });
-  return `${sm}–${em}`;
+  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const sMonth = months[s.getMonth()];
+  const eMonth = months[e.getMonth()];
+  const year = e.getFullYear();
+  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
+    if (s.getDate() === e.getDate()) return `${sMonth} ${s.getDate()}, ${year}`;
+    return `${sMonth} ${s.getDate()}–${e.getDate()}, ${year}`;
+  }
+  return `${sMonth} ${s.getDate()} – ${eMonth} ${e.getDate()}, ${year}`;
 }
 
 function BandRow({
