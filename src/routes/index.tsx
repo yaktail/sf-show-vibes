@@ -274,7 +274,7 @@ function SchedulePage() {
               <SelectItem value="all">All venues</SelectItem>
               {venues.map((v) => (
                 <SelectItem key={v} value={v}>
-                  {v}
+                  {fixVenue(v)}
                 </SelectItem>
               ))}
             </SelectContent>
