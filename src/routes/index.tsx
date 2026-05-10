@@ -33,6 +33,35 @@ function formatDateHeading(iso: string): string {
   return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
+// Venues we always pin to the top of each day, in this order.
+const PRIORITY_VENUES = [
+  "chapel",
+  "great american music hall",
+  "cafe du nord",
+  "independent",
+  "bottom of the hill",
+  "masonic",
+];
+
+function venueKey(v: string): string {
+  // Strip ", S.F." / ", SF" suffix and any street address, then lower-case.
+  return v
+    .toLowerCase()
+    .replace(/,.*$/, "")
+    .trim();
+}
+
+function priorityRank(venue: string): number {
+  const k = venueKey(venue);
+  const i = PRIORITY_VENUES.indexOf(k);
+  return i === -1 ? PRIORITY_VENUES.length : i;
+}
+
+function isSfVenue(venue: string): boolean {
+  // foopee tags SF venues with ", S.F." / ", S.f." / ", SF" suffix.
+  return /,\s*s\.?\s*f\.?\s*$/i.test(venue) || /,\s*s\.?f\.?,/i.test(venue);
+}
+
 function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][string] }) {
   const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
   const link =
