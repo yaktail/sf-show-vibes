@@ -34,42 +34,40 @@ function formatDateHeading(iso: string): string {
 }
 
 function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][string] }) {
-  const [playing, setPlaying] = useState(false);
+  const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
   const link =
     track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
   const hasTrack = !!track?.spotify_track_id;
-
-  if (playing && hasTrack) {
-    return (
-      <div className="rounded-lg border border-border/60 bg-card/60 p-2 backdrop-blur-sm">
-        <iframe
-          title={`${band} on Spotify`}
-          src={`https://open.spotify.com/embed/track/${track!.spotify_track_id}?utm_source=generator&theme=0`}
-          width="100%"
-          height="80"
-          frameBorder={0}
-          loading="lazy"
-          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"
-          className="rounded-md"
-        />
-      </div>
-    );
-  }
+  const isCurrent = hasTrack && currentTrackId === track!.spotify_track_id;
+  const showPause = isCurrent && isPlaying;
 
   return (
     <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60 hover:bg-card/70">
       <button
         type="button"
         onClick={() => {
-          if (hasTrack) setPlaying(true);
+          if (hasTrack) play(track!.spotify_track_id!, band);
           else window.open(link, "_blank", "noopener,noreferrer");
         }}
         aria-label={`Play ${band} on Spotify`}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-[0_0_18px_-4px_var(--primary)] transition hover:scale-105"
+        disabled={!hasTrack && !link}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary-foreground shadow-[0_0_18px_-4px_var(--primary)] transition hover:scale-105 ${
+          isCurrent
+            ? "bg-gradient-to-br from-secondary to-primary"
+            : "bg-gradient-to-br from-primary to-secondary"
+        } ${!hasTrack ? "opacity-60" : ""}`}
       >
-        <Play className="h-4 w-4 fill-current" />
+        {showPause ? (
+          <Pause className="h-4 w-4 fill-current" />
+        ) : (
+          <Play className="h-4 w-4 fill-current" />
+        )}
       </button>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+      <span
+        className={`min-w-0 flex-1 truncate text-sm font-medium ${
+          isCurrent ? "text-primary" : "text-foreground"
+        }`}
+      >
         {band}
       </span>
       <a
