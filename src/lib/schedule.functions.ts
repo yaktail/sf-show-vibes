@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { runRefresh } from "@/lib/refresh.server";
 
 export type WeekShow = {
   id: string;
