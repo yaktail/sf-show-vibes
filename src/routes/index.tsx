@@ -110,13 +110,20 @@ function BandRow({
           <Play className="h-4 w-4 fill-current" />
         )}
       </button>
-      <span
-        className={`min-w-0 flex-1 truncate text-sm font-medium ${
-          isCurrent ? "text-primary" : "text-foreground"
-        }`}
-      >
-        {band}
-      </span>
+      <div className="min-w-0 flex-1">
+        <span
+          className={`block truncate font-medium ${
+            isHeadliner ? "text-base font-semibold" : "text-sm"
+          } ${isCurrent ? "text-primary" : "text-foreground"}`}
+        >
+          {band}
+        </span>
+        {isHeadliner && (
+          <span className="text-[10px] uppercase tracking-widest text-primary/80">
+            Headliner
+          </span>
+        )}
+      </div>
       <a
         href={link}
         target="_blank"
@@ -156,8 +163,8 @@ function ShowCard({ show }: { show: WeekShow }) {
         <p className="mb-3 text-xs italic text-muted-foreground">{show.notes}</p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        {show.bands.map((b) => (
-          <BandRow key={b} band={b} track={show.tracks[b]} />
+        {show.bands.map((b, i) => (
+          <BandRow key={b} band={b} track={show.tracks[b]} isHeadliner={i === 0} />
         ))}
       </div>
     </article>
