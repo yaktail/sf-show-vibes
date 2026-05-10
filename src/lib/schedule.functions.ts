@@ -17,6 +17,7 @@ export type WeekShow = {
       spotify_track_id: string | null;
       spotify_url: string | null;
       artist_name: string | null;
+      top_track_ids: string[];
     }
   >;
 };
