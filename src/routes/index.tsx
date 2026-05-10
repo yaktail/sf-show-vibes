@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -232,32 +232,38 @@ function SchedulePage() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-border">
-        <div className="relative mx-auto max-w-5xl px-4 py-12 sm:py-16">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs uppercase tracking-widest text-muted-foreground">
-            <Sparkles className="h-3 w-3 text-primary" />
-            this week in san francisco
-          </div>
-          <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.05] text-foreground sm:text-6xl">
-            SF Live Music <span className="italic text-primary">This Week</span>
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            Every show in San Francisco for the next 7 days. Tap a band to preview a track.
-            Sourced from{" "}
-            <a
-              href="http://www.foopee.com/punk/the-list/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary underline-offset-4 hover:underline"
+        <div className="relative mx-auto max-w-5xl px-4 py-6 sm:py-8">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+                <Sparkles className="h-3 w-3 text-primary" />
+                this week in san francisco
+              </div>
+              <h1 className="mt-2 font-display text-2xl font-semibold leading-tight text-foreground sm:text-4xl">
+                SF Live Music <span className="italic text-primary">This Week</span>
+              </h1>
+              <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                Tap a band to preview a track. Sourced from{" "}
+                <a
+                  href="http://www.foopee.com/punk/the-list/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  foopee.com
+                </a>
+                {data?.lastUpdated && (
+                  <> · updated {new Date(data.lastUpdated).toLocaleDateString()}</>
+                )}
+              </p>
+            </div>
+            <Link
+              to="/festivals"
+              className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
             >
-              foopee.com
-            </a>
-            , updated daily.
-          </p>
-          {data?.lastUpdated && (
-            <p className="mt-2 text-xs text-muted-foreground/70">
-              Last updated {new Date(data.lastUpdated).toLocaleString()}
-            </p>
-          )}
+              Festivals →
+            </Link>
+          </div>
         </div>
       </header>
 
