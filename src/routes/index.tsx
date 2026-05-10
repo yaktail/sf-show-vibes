@@ -142,6 +142,7 @@ function SchedulePage() {
   });
 
   const [venueFilter, setVenueFilter] = useState<string>("all");
+  const [sfOnly, setSfOnly] = useState<boolean>(false);
 
   const venues = useMemo(() => {
     const set = new Set<string>();
@@ -150,16 +151,27 @@ function SchedulePage() {
   }, [data]);
 
   const grouped = useMemo(() => {
-    const filtered = (data?.shows ?? []).filter(
-      (s) => venueFilter === "all" || s.venue === venueFilter,
-    );
+    const filtered = (data?.shows ?? []).filter((s) => {
+      if (venueFilter !== "all" && s.venue !== venueFilter) return false;
+      if (sfOnly && !isSfVenue(s.venue)) return false;
+      return true;
+    });
     const map = new Map<string, WeekShow[]>();
     for (const s of filtered) {
       if (!map.has(s.show_date)) map.set(s.show_date, []);
       map.get(s.show_date)!.push(s);
     }
+    // Sort shows within each day: priority venues first, then alpha.
+    for (const [, list] of map) {
+      list.sort((a, b) => {
+        const pa = priorityRank(a.venue);
+        const pb = priorityRank(b.venue);
+        if (pa !== pb) return pa - pb;
+        return a.venue.localeCompare(b.venue);
+      });
+    }
     return Array.from(map.entries());
-  }, [data, venueFilter]);
+  }, [data, venueFilter, sfOnly]);
 
   const totalShows = grouped.reduce((n, [, s]) => n + s.length, 0);
 
