@@ -235,18 +235,14 @@ function SchedulePage() {
 
   return (
     <div className="min-h-screen">
-      <header className="relative overflow-hidden border-b border-border/40">
-        <div className="pointer-events-none absolute inset-0 opacity-60 [background:var(--gradient-hero)] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
+      <header className="border-b border-border">
         <div className="relative mx-auto max-w-5xl px-4 py-12 sm:py-16">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1 text-xs uppercase tracking-widest text-muted-foreground backdrop-blur">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs uppercase tracking-widest text-muted-foreground">
             <Sparkles className="h-3 w-3 text-primary" />
             this week in san francisco
           </div>
-          <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.05] text-foreground sm:text-6xl">
-            SF Live Music{" "}
-            <span className="bg-gradient-to-r from-primary via-primary-glow to-secondary bg-clip-text text-transparent">
-              This Week
-            </span>
+          <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.05] text-foreground sm:text-6xl">
+            SF Live Music <span className="italic text-primary">This Week</span>
           </h1>
           <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
             Every show in San Francisco for the next 7 days. Tap a band to preview a track.
