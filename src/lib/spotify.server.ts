@@ -91,11 +91,12 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
   }
   if (!items.length) return EMPTY;
 
-  // Prefer exact normalized name match; then highest popularity.
+  // Require an exact normalized name match — otherwise we'd happily return
+  // "Ron Artest" (rapper) when the band is "Ron Artis II".
   const exact = items.filter((a) => normalize(a.name) === target);
-  const pool = exact.length ? exact : items;
-  pool.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
-  const artist = pool[0];
+  if (!exact.length) return EMPTY;
+  exact.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
+  const artist = exact[0];
 
   // 2) Top tracks for that artist.
   const tRes = await fetch(
