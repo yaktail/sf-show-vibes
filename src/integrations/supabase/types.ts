@@ -14,7 +14,105 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      band_tracks: {
+        Row: {
+          artist_name: string | null
+          band_name: string
+          checked_at: string
+          preview_url: string | null
+          spotify_track_id: string | null
+          spotify_url: string | null
+        }
+        Insert: {
+          artist_name?: string | null
+          band_name: string
+          checked_at?: string
+          preview_url?: string | null
+          spotify_track_id?: string | null
+          spotify_url?: string | null
+        }
+        Update: {
+          artist_name?: string | null
+          band_name?: string
+          checked_at?: string
+          preview_url?: string | null
+          spotify_track_id?: string | null
+          spotify_url?: string | null
+        }
+        Relationships: []
+      }
+      scrape_runs: {
+        Row: {
+          bands_enriched: number | null
+          error: string | null
+          finished_at: string | null
+          id: string
+          shows_count: number | null
+          started_at: string
+          status: string
+        }
+        Insert: {
+          bands_enriched?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          shows_count?: number | null
+          started_at?: string
+          status?: string
+        }
+        Update: {
+          bands_enriched?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          shows_count?: number | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      shows: {
+        Row: {
+          age: string | null
+          bands: string[]
+          id: string
+          notes: string | null
+          price: string | null
+          raw_line: string | null
+          scraped_at: string
+          show_date: string
+          show_time: string | null
+          source_url: string | null
+          venue: string
+        }
+        Insert: {
+          age?: string | null
+          bands?: string[]
+          id?: string
+          notes?: string | null
+          price?: string | null
+          raw_line?: string | null
+          scraped_at?: string
+          show_date: string
+          show_time?: string | null
+          source_url?: string | null
+          venue: string
+        }
+        Update: {
+          age?: string | null
+          bands?: string[]
+          id?: string
+          notes?: string | null
+          price?: string | null
+          raw_line?: string | null
+          scraped_at?: string
+          show_date?: string
+          show_time?: string | null
+          source_url?: string | null
+          venue?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
