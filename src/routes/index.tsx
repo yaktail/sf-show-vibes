@@ -261,6 +261,15 @@ function SchedulePage() {
           <span className="text-sm text-muted-foreground">
             <span className="font-semibold text-foreground">{totalShows}</span> shows
           </span>
+          <label className="ml-2 flex cursor-pointer items-center gap-2 rounded-full border border-border/60 bg-background/40 px-3 py-1.5 text-sm text-foreground transition hover:border-primary/60">
+            <input
+              type="checkbox"
+              checked={sfOnly}
+              onChange={(e) => setSfOnly(e.target.checked)}
+              className="h-4 w-4 cursor-pointer accent-primary"
+            />
+            SF shows only
+          </label>
           <Button
             onClick={() => refreshMut.mutate()}
             disabled={refreshMut.isPending}
