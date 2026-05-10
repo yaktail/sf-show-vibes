@@ -99,28 +99,35 @@ function BandRow({
   const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
 
+  const searchLink = `https://open.spotify.com/search/${encodeURIComponent(band)}`;
   return (
     <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60 hover:bg-card/70">
-      <button
-        type="button"
-        onClick={() => {
-          if (hasTrack) play(queue, band);
-        }}
-        aria-label={hasTrack ? `Play ${band}` : `${band} — no Spotify match`}
-        title={hasTrack ? `Play ${band}` : "No Spotify match"}
-        disabled={!hasTrack}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
-          hasTrack
-            ? `bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer`
-            : "bg-muted text-muted-foreground cursor-not-allowed"
-        }`}
-      >
-        {showPause ? (
-          <Pause className="h-4 w-4 fill-current" />
-        ) : (
-          <Play className="h-4 w-4 fill-current" />
-        )}
-      </button>
+      {hasTrack ? (
+        <button
+          type="button"
+          onClick={() => play(queue, band)}
+          aria-label={`Play ${band}`}
+          title={`Play ${band}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 cursor-pointer"
+        >
+          {showPause ? (
+            <Pause className="h-4 w-4 fill-current" />
+          ) : (
+            <Play className="h-4 w-4 fill-current" />
+          )}
+        </button>
+      ) : (
+        <a
+          href={searchLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Search ${band} on Spotify`}
+          title="No preview — search Spotify"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-muted-foreground transition hover:border-primary/60 hover:text-primary"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      )}
       <div className="min-w-0 flex-1">
         <span
           className={`block truncate font-medium ${
@@ -135,15 +142,17 @@ function BandRow({
           </span>
         )}
       </div>
-      <a
-        href={link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
-        aria-label="Open in Spotify"
-      >
-        <ExternalLink className="h-3.5 w-3.5" />
-      </a>
+      {hasTrack && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
+          aria-label="Open in Spotify"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      )}
     </div>
   );
 }
