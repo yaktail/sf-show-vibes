@@ -91,12 +91,10 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
   }
   if (!items.length) return EMPTY;
 
-  // Require an exact normalized name match — otherwise we'd happily return
-  // "Ron Artest" (rapper) when the band is "Ron Artis II".
-  const exact = items.filter((a) => normalize(a.name) === target);
-  if (!exact.length) return EMPTY;
-  exact.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
-  const artist = exact[0];
+  // Take the FIRST artist whose name is an exact (normalized) match —
+  // preserving Spotify's own ordering. If none match exactly, no preview.
+  const artist = items.find((a) => normalize(a.name) === target);
+  if (!artist) return EMPTY;
 
   // 2) Top tracks for that artist. The /top-tracks endpoint is sometimes
   // 403'd for client-credentials apps, so fall back to a track search
