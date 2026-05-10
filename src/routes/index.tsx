@@ -62,7 +62,15 @@ function isSfVenue(venue: string): boolean {
   return /,\s*s\.?\s*f\.?\s*$/i.test(venue) || /,\s*s\.?f\.?,/i.test(venue);
 }
 
-function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][string] }) {
+function BandRow({
+  band,
+  track,
+  isHeadliner,
+}: {
+  band: string;
+  track: WeekShow["tracks"][string];
+  isHeadliner?: boolean;
+}) {
   const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
   const link =
     track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
@@ -102,13 +110,20 @@ function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][stri
           <Play className="h-4 w-4 fill-current" />
         )}
       </button>
-      <span
-        className={`min-w-0 flex-1 truncate text-sm font-medium ${
-          isCurrent ? "text-primary" : "text-foreground"
-        }`}
-      >
-        {band}
-      </span>
+      <div className="min-w-0 flex-1">
+        <span
+          className={`block truncate font-medium ${
+            isHeadliner ? "text-base font-semibold" : "text-sm"
+          } ${isCurrent ? "text-primary" : "text-foreground"}`}
+        >
+          {band}
+        </span>
+        {isHeadliner && (
+          <span className="text-[10px] uppercase tracking-widest text-primary/80">
+            Headliner
+          </span>
+        )}
+      </div>
       <a
         href={link}
         target="_blank"
@@ -148,8 +163,8 @@ function ShowCard({ show }: { show: WeekShow }) {
         <p className="mb-3 text-xs italic text-muted-foreground">{show.notes}</p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        {show.bands.map((b) => (
-          <BandRow key={b} band={b} track={show.tracks[b]} />
+        {show.bands.map((b, i) => (
+          <BandRow key={b} band={b} track={show.tracks[b]} isHeadliner={i === 0} />
         ))}
       </div>
     </article>
