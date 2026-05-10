@@ -51,41 +51,53 @@ function BandRow({
   const hasTrack = queue.length > 0;
   const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
-  const link = track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
+  const searchLink = `https://open.spotify.com/search/${encodeURIComponent(band)}`;
+  const link = track?.spotify_url ?? searchLink;
 
   return (
     <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60">
-      <button
-        type="button"
-        onClick={() => hasTrack && play(queue, band)}
-        disabled={!hasTrack}
-        title={hasTrack ? `Play ${band}` : loading ? "Loading…" : "No Spotify match"}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-          hasTrack
-            ? "bg-primary text-primary-foreground hover:bg-primary/90"
-            : "bg-muted text-muted-foreground cursor-not-allowed"
-        }`}
-      >
-        {loading && !hasTrack ? (
+      {hasTrack ? (
+        <button
+          type="button"
+          onClick={() => play(queue, band)}
+          title={`Play ${band}`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+        >
+          {showPause ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+        </button>
+      ) : loading ? (
+        <span
+          title="Loading…"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+        >
           <Loader2 className="h-4 w-4 animate-spin" />
-        ) : showPause ? (
-          <Pause className="h-4 w-4 fill-current" />
-        ) : (
-          <Play className="h-4 w-4 fill-current" />
-        )}
-      </button>
+        </span>
+      ) : (
+        <a
+          href={searchLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="No preview — search Spotify"
+          aria-label={`Search ${band} on Spotify`}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-muted-foreground transition hover:border-primary/60 hover:text-primary"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      )}
       <span className={`min-w-0 flex-1 truncate text-sm font-medium ${isCurrent ? "text-primary" : "text-foreground"}`}>
         {band}
       </span>
-      <a
-        href={link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
-        aria-label="Open in Spotify"
-      >
-        <ExternalLink className="h-3.5 w-3.5" />
-      </a>
+      {hasTrack && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
+          aria-label="Open in Spotify"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      )}
     </div>
   );
 }
