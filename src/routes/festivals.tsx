@@ -97,7 +97,7 @@ function FestivalsPage() {
             California <span className="italic text-primary">Music Festivals</span>
           </h1>
           <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-            Upcoming festivals in California — past dates auto-removed.
+            Upcoming festivals in California.
           </p>
         </div>
       </header>
