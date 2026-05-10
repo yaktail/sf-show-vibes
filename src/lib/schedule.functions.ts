@@ -83,3 +83,7 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
     lastUpdated: lastRun?.finished_at ?? null,
   };
 });
+
+export const triggerRefresh = createServerFn({ method: "POST" }).handler(async () => {
+  return runRefresh();
+});
