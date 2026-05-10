@@ -6,7 +6,7 @@ import { getThisWeek, triggerRefresh, type WeekShow } from "@/lib/schedule.funct
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Music, RefreshCw } from "lucide-react";
+import { ExternalLink, Play, RefreshCw, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: SchedulePage,
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Live music shows happening in San Francisco this week, with a Spotify track for every band. Updated daily from foopee.com.",
+          "Live music shows happening in San Francisco this week, with a one-tap Spotify play for every band. Updated daily from foopee.com.",
       },
       { property: "og:title", content: "SF Live Music This Week" },
       {
@@ -32,73 +32,82 @@ function formatDateHeading(iso: string): string {
   return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 }
 
-function SpotifyEmbed({ trackId }: { trackId: string }) {
-  return (
-    <iframe
-      title="Spotify preview"
-      src={`https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`}
-      width="100%"
-      height="80"
-      frameBorder={0}
-      loading="lazy"
-      allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"
-      className="rounded-md"
-    />
-  );
-}
+function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][string] }) {
+  const [playing, setPlaying] = useState(false);
+  const link =
+    track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
+  const hasTrack = !!track?.spotify_track_id;
 
-function BandRow({
-  band,
-  track,
-}: {
-  band: string;
-  track: WeekShow["tracks"][string];
-}) {
-  const link = track.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
-  return (
-    <div className="flex flex-col gap-2 rounded-md border border-border bg-card p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground">{band}</span>
-        <a
-          href={link}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          {track.spotify_track_id ? "open" : "search"}
-          <ExternalLink className="h-3 w-3" />
-        </a>
+  if (playing && hasTrack) {
+    return (
+      <div className="rounded-lg border border-border/60 bg-card/60 p-2 backdrop-blur-sm">
+        <iframe
+          title={`${band} on Spotify`}
+          src={`https://open.spotify.com/embed/track/${track!.spotify_track_id}?utm_source=generator&theme=0`}
+          width="100%"
+          height="80"
+          frameBorder={0}
+          loading="lazy"
+          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"
+          className="rounded-md"
+        />
       </div>
-      {track.spotify_track_id ? (
-        <SpotifyEmbed trackId={track.spotify_track_id} />
-      ) : (
-        <a
-          href={link}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
-        >
-          <Music className="h-4 w-4" />
-          Search "{band}" on Spotify
-        </a>
-      )}
+    );
+  }
+
+  return (
+    <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60 hover:bg-card/70">
+      <button
+        type="button"
+        onClick={() => {
+          if (hasTrack) setPlaying(true);
+          else window.open(link, "_blank", "noopener,noreferrer");
+        }}
+        aria-label={`Play ${band} on Spotify`}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-[0_0_18px_-4px_var(--primary)] transition hover:scale-105"
+      >
+        <Play className="h-4 w-4 fill-current" />
+      </button>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+        {band}
+      </span>
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
+        aria-label="Open in Spotify"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
+      </a>
     </div>
   );
 }
 
 function ShowCard({ show }: { show: WeekShow }) {
   return (
-    <article className="rounded-lg border border-border bg-background p-4 shadow-sm">
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold text-foreground">{show.venue}</h3>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          {show.show_time && <span>{show.show_time}</span>}
-          {show.price && <span>{show.price}</span>}
-          {show.age && <Badge variant="secondary">{show.age}</Badge>}
+    <article
+      className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/40 p-5 backdrop-blur-md transition hover:border-primary/40 hover:shadow-[0_0_30px_-12px_var(--primary)]"
+    >
+      <div className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition group-hover:opacity-100" />
+      <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display text-lg font-semibold text-foreground">{show.venue}</h3>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {show.show_time && (
+            <span className="rounded-full bg-muted/60 px-2 py-0.5">{show.show_time}</span>
+          )}
+          {show.price && (
+            <span className="rounded-full bg-muted/60 px-2 py-0.5">{show.price}</span>
+          )}
+          {show.age && (
+            <Badge variant="secondary" className="bg-secondary/20 text-secondary">
+              {show.age}
+            </Badge>
+          )}
         </div>
       </header>
       {show.notes && (
-        <p className="mb-3 text-xs text-muted-foreground">{show.notes}</p>
+        <p className="mb-3 text-xs italic text-muted-foreground">{show.notes}</p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {show.bands.map((b) => (
@@ -143,41 +152,51 @@ function SchedulePage() {
     return Array.from(map.entries());
   }, [data, venueFilter]);
 
+  const totalShows = grouped.reduce((n, [, s]) => n + s.length, 0);
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border">
-        <div className="mx-auto max-w-4xl px-4 py-8">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            SF Live Music This Week
+    <div className="min-h-screen">
+      <header className="relative overflow-hidden border-b border-border/40">
+        <div className="pointer-events-none absolute inset-0 opacity-60 [background:var(--gradient-hero)] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
+        <div className="relative mx-auto max-w-5xl px-4 py-12 sm:py-16">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/50 px-3 py-1 text-xs uppercase tracking-widest text-muted-foreground backdrop-blur">
+            <Sparkles className="h-3 w-3 text-primary" />
+            this week in san francisco
+          </div>
+          <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.05] text-foreground sm:text-6xl">
+            SF Live Music{" "}
+            <span className="bg-gradient-to-r from-primary via-primary-glow to-secondary bg-clip-text text-transparent">
+              This Week
+            </span>
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Every show in San Francisco for the next 7 days, with a Spotify
-            preview for each band. Sourced from{" "}
+          <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
+            Every show in San Francisco for the next 7 days. Tap a band to preview a track.
+            Sourced from{" "}
             <a
               href="http://www.foopee.com/punk/the-list/"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-foreground"
+              className="text-primary underline-offset-4 hover:underline"
             >
               foopee.com
-            </a>{" "}
-            (Steve Koepke's List). Updated daily.
+            </a>
+            , updated daily.
           </p>
           {data?.lastUpdated && (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground/70">
               Last updated {new Date(data.lastUpdated).toLocaleString()}
             </p>
           )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-6">
-        <div className="mb-6 flex items-center gap-3">
-          <label className="text-sm font-medium text-foreground" htmlFor="venue-filter">
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-border/60 bg-card/40 p-3 backdrop-blur">
+          <label className="pl-2 text-sm font-medium text-foreground" htmlFor="venue-filter">
             Venue
           </label>
           <Select value={venueFilter} onValueChange={setVenueFilter}>
-            <SelectTrigger id="venue-filter" className="w-[260px]">
+            <SelectTrigger id="venue-filter" className="w-[260px] bg-background/40">
               <SelectValue placeholder="All venues" />
             </SelectTrigger>
             <SelectContent>
@@ -189,43 +208,47 @@ function SchedulePage() {
               ))}
             </SelectContent>
           </Select>
+          <span className="text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">{totalShows}</span> shows
+          </span>
           <Button
             onClick={() => refreshMut.mutate()}
             disabled={refreshMut.isPending}
-            variant="outline"
             size="sm"
-            className="ml-auto"
+            className="ml-auto bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90"
           >
             <RefreshCw className={`mr-2 h-4 w-4 ${refreshMut.isPending ? "animate-spin" : ""}`} />
             {refreshMut.isPending ? "Refreshing…" : "Refresh"}
           </Button>
-          <span className="text-sm text-muted-foreground">
-            {grouped.reduce((n, [, s]) => n + s.length, 0)} shows
-          </span>
         </div>
 
         {isLoading && (
           <div className="py-16 text-center text-muted-foreground">Loading shows…</div>
         )}
         {error && (
-          <div className="rounded-md border border-destructive bg-destructive/10 p-4 text-sm text-destructive">
+          <div className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
             Couldn't load shows. Try refreshing.
           </div>
         )}
         {!isLoading && !error && grouped.length === 0 && (
-          <div className="rounded-lg border border-dashed border-border p-8 text-center">
-            <p className="text-foreground">No shows loaded yet.</p>
+          <div className="rounded-2xl border border-dashed border-border/60 bg-card/30 p-10 text-center backdrop-blur">
+            <p className="font-display text-lg text-foreground">No shows loaded yet.</p>
             <p className="mt-2 text-sm text-muted-foreground">
               Click Refresh above to scrape this week's shows from foopee.com.
             </p>
           </div>
         )}
 
-        <div className="space-y-8">
+        <div className="space-y-10">
           {grouped.map(([date, shows]) => (
             <section key={date}>
-              <h2 className="mb-3 text-xl font-semibold text-foreground">
-                {formatDateHeading(date)}
+              <h2 className="mb-4 flex items-baseline gap-3 font-display text-2xl font-bold">
+                <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                  {formatDateHeading(date)}
+                </span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {shows.length} {shows.length === 1 ? "show" : "shows"}
+                </span>
               </h2>
               <div className="space-y-4">
                 {shows.map((s) => (
@@ -235,6 +258,10 @@ function SchedulePage() {
             </section>
           ))}
         </div>
+
+        <footer className="mt-16 border-t border-border/40 pt-6 text-center text-xs text-muted-foreground">
+          Built with love · Data from foopee.com · Previews via Spotify
+        </footer>
       </main>
     </div>
   );

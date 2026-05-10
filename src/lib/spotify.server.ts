@@ -38,68 +38,39 @@ export type SpotifyMatch = {
   artist_name: string | null;
 };
 
-// Search for the band, return its top track. Best-effort — returns nulls if no match.
+// Search Spotify for the band and return the top track from the most likely
+// match. We use a track search (instead of strict artist matching) so every
+// band gets a playable track when Spotify has anything for that name.
 export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatch> {
   const token = await getAccessToken();
   const q = encodeURIComponent(bandName);
 
-  // Search artists first for accuracy
-  const sRes = await fetch(
-    `https://api.spotify.com/v1/search?q=${q}&type=artist&limit=1`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (!sRes.ok) {
-    if (sRes.status === 429) throw new Error("Spotify rate limited");
-    return { spotify_track_id: null, spotify_url: null, preview_url: null, artist_name: null };
-  }
-  const sData = (await sRes.json()) as {
-    artists?: { items?: Array<{ id: string; name: string }> };
-  };
-  const artist = sData.artists?.items?.[0];
-  if (!artist) {
-    return { spotify_track_id: null, spotify_url: null, preview_url: null, artist_name: null };
-  }
-
-  // Loose name-match check — avoid totally unrelated results
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (norm(artist.name) !== norm(bandName) && !norm(artist.name).includes(norm(bandName)) && !norm(bandName).includes(norm(artist.name))) {
-    // weak match — still return artist link as fallback, no track
-    return {
-      spotify_track_id: null,
-      spotify_url: `https://open.spotify.com/artist/${artist.id}`,
-      preview_url: null,
-      artist_name: artist.name,
-    };
-  }
-
   const tRes = await fetch(
-    `https://api.spotify.com/v1/artists/${artist.id}/top-tracks?market=US`,
+    `https://api.spotify.com/v1/search?q=${q}&type=track&limit=1&market=US`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!tRes.ok) {
-    return {
-      spotify_track_id: null,
-      spotify_url: `https://open.spotify.com/artist/${artist.id}`,
-      preview_url: null,
-      artist_name: artist.name,
-    };
+    if (tRes.status === 429) throw new Error("Spotify rate limited");
+    return { spotify_track_id: null, spotify_url: null, preview_url: null, artist_name: null };
   }
   const tData = (await tRes.json()) as {
-    tracks?: Array<{ id: string; preview_url: string | null; external_urls: { spotify: string } }>;
-  };
-  const top = tData.tracks?.[0];
-  if (!top) {
-    return {
-      spotify_track_id: null,
-      spotify_url: `https://open.spotify.com/artist/${artist.id}`,
-      preview_url: null,
-      artist_name: artist.name,
+    tracks?: {
+      items?: Array<{
+        id: string;
+        preview_url: string | null;
+        external_urls: { spotify: string };
+        artists: Array<{ name: string }>;
+      }>;
     };
+  };
+  const top = tData.tracks?.items?.[0];
+  if (!top) {
+    return { spotify_track_id: null, spotify_url: null, preview_url: null, artist_name: null };
   }
   return {
     spotify_track_id: top.id,
     spotify_url: top.external_urls.spotify,
     preview_url: top.preview_url,
-    artist_name: artist.name,
+    artist_name: top.artists?.[0]?.name ?? null,
   };
 }
