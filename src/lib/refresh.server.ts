@@ -38,11 +38,14 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
     );
     const staleCutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString();
 
+    const norm = (s: string) =>
+      s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "").trim();
+
     let enriched = 0;
     if (uniqueBands.length) {
       const { data: existing } = await supabaseAdmin
         .from("band_tracks")
-        .select("band_name, checked_at, spotify_track_id, top_track_ids")
+        .select("band_name, checked_at, spotify_track_id, top_track_ids, artist_name")
         .in("band_name", uniqueBands);
       const existingMap = new Map(
         (existing ?? []).map((b) => [b.band_name, b]),
@@ -52,6 +55,8 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         if (!row) return true;
         if (!row.spotify_track_id) return true; // retry misses
         if (!row.top_track_ids || row.top_track_ids.length === 0) return true; // backfill
+        // Re-enrich rows where the saved Spotify artist isn't actually this band.
+        if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
         return row.checked_at < staleCutoff;
       });
       for (const band of toEnrich) {
