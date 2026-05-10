@@ -1,0 +1,134 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { getFestivals } from "@/lib/festivals.functions";
+import { useSpotifyPlayer } from "@/components/spotify-player";
+import { Pause, Play, ExternalLink, ArrowLeft, MapPin, Calendar } from "lucide-react";
+
+export const Route = createFileRoute("/festivals")({
+  component: FestivalsPage,
+  head: () => ({
+    meta: [
+      { title: "California Music Festivals 2026 - Upcoming Lineup" },
+      {
+        name: "description",
+        content:
+          "Upcoming California music festivals with dates, locations, and band previews on Spotify.",
+      },
+    ],
+  }),
+});
+
+function fmtRange(a: string, b: string): string {
+  const s = new Date(a + "T00:00:00");
+  const e = new Date(b + "T00:00:00");
+  const sm = s.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const em = e.toLocaleDateString("en-US", {
+    month: s.getMonth() === e.getMonth() ? undefined : "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `${sm}–${em}`;
+}
+
+function BandRow({
+  band,
+  track,
+}: {
+  band: string;
+  track: { spotify_track_id: string | null; spotify_url: string | null; top_track_ids: string[] };
+}) {
+  const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
+  const queue = track.top_track_ids?.length
+    ? track.top_track_ids
+    : track.spotify_track_id
+      ? [track.spotify_track_id]
+      : [];
+  const hasTrack = queue.length > 0;
+  const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
+  const showPause = isCurrent && isPlaying;
+  const link = track.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
+
+  return (
+    <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60">
+      <button
+        type="button"
+        onClick={() => hasTrack && play(queue, band)}
+        disabled={!hasTrack}
+        title={hasTrack ? `Play ${band}` : "No Spotify match"}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+          hasTrack
+            ? "bg-primary text-primary-foreground hover:bg-primary/90"
+            : "bg-muted text-muted-foreground cursor-not-allowed"
+        }`}
+      >
+        {showPause ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+      </button>
+      <span className={`min-w-0 flex-1 truncate text-sm font-medium ${isCurrent ? "text-primary" : "text-foreground"}`}>
+        {band}
+      </span>
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
+        aria-label="Open in Spotify"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
+      </a>
+    </div>
+  );
+}
+
+function FestivalsPage() {
+  const fn = useServerFn(getFestivals);
+  const { data, isLoading } = useQuery({ queryKey: ["festivals"], queryFn: () => fn() });
+
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-border">
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+          <Link to="/" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-3 w-3" /> Back to weekly shows
+          </Link>
+          <h1 className="mt-2 font-display text-2xl font-semibold text-foreground sm:text-4xl">
+            California <span className="italic text-primary">Music Festivals</span>
+          </h1>
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+            Upcoming festivals in California — past dates auto-removed.
+          </p>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        {isLoading && <div className="py-16 text-center text-muted-foreground">Loading festivals…</div>}
+        {!isLoading && data && data.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-border/60 bg-card/30 p-10 text-center">
+            <p className="text-foreground">No upcoming festivals.</p>
+          </div>
+        )}
+        <div className="space-y-6 pb-20">
+          {data?.map((f) => (
+            <article key={f.slug} className="rounded-2xl border border-border bg-card p-5">
+              <header className="mb-4">
+                <h2 className="font-display text-xl font-semibold text-foreground">{f.name}</h2>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3 w-3" /> {fmtRange(f.startDate, f.endDate)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3" /> {f.location}
+                  </span>
+                </div>
+              </header>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {f.bands.map((b) => (
+                  <BandRow key={b} band={b} track={f.tracks[b]} />
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}

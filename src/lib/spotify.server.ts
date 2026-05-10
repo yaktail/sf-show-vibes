@@ -98,20 +98,41 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
   exact.sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
   const artist = exact[0];
 
-  // 2) Top tracks for that artist.
+  // 2) Top tracks for that artist. The /top-tracks endpoint is sometimes
+  // 403'd for client-credentials apps, so fall back to a track search
+  // filtered to this exact artist id.
+  type T = { id: string; preview_url: string | null; external_urls: { spotify: string }; artists: Array<{ id: string }> };
+  let tracks: T[] = [];
+
   const tRes = await fetch(
     `https://api.spotify.com/v1/artists/${artist.id}/top-tracks?market=US`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  if (!tRes.ok) return EMPTY;
-  const tData = (await tRes.json()) as {
-    tracks?: Array<{
-      id: string;
-      preview_url: string | null;
-      external_urls: { spotify: string };
-    }>;
-  };
-  const tracks = tData.tracks ?? [];
+  if (tRes.ok) {
+    const tData = (await tRes.json()) as { tracks?: T[] };
+    tracks = tData.tracks ?? [];
+  }
+
+  if (!tracks.length) {
+    // Fallback: search for tracks and keep only ones credited to this artist.
+    const sq = encodeURIComponent(`artist:"${artist.name}"`);
+    const sRes = await fetch(
+      `https://api.spotify.com/v1/search?q=${sq}&type=track&limit=20&market=US`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (sRes.ok) {
+      const sData = (await sRes.json()) as { tracks?: { items?: T[] } };
+      const items = sData.tracks?.items ?? [];
+      const seen = new Set<string>();
+      tracks = items.filter((t) => {
+        if (!t.artists.some((a) => a.id === artist.id)) return false;
+        if (seen.has(t.id)) return false;
+        seen.add(t.id);
+        return true;
+      });
+    }
+  }
+
   if (!tracks.length) return EMPTY;
   const top = tracks[0];
   return {
