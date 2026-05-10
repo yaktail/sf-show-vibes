@@ -60,17 +60,30 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         return row.checked_at < staleCutoff;
       });
       for (const band of toEnrich) {
-        try {
-          const match = await findTopTrackForBand(band);
-          await supabaseAdmin.from("band_tracks").upsert({
-            band_name: band,
-            ...match,
-            checked_at: new Date().toISOString(),
-          });
-          enriched++;
-        } catch (e) {
-          console.error(`enrich failed for "${band}":`, e);
+        let match;
+        let attempts = 0;
+        while (attempts < 3) {
+          try {
+            match = await findTopTrackForBand(band);
+            break;
+          } catch (e) {
+            attempts++;
+            const msg = e instanceof Error ? e.message : String(e);
+            if (attempts >= 3) {
+              console.error(`enrich gave up for "${band}": ${msg}`);
+              break;
+            }
+            // Spotify rate limit — wait and retry.
+            await new Promise((r) => setTimeout(r, 1500 * attempts));
+          }
         }
+        if (!match) continue;
+        await supabaseAdmin.from("band_tracks").upsert({
+          band_name: band,
+          ...match,
+          checked_at: new Date().toISOString(),
+        });
+        enriched++;
       }
     }
 
