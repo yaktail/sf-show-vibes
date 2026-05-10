@@ -111,9 +111,16 @@ function ShowCard({ show }: { show: WeekShow }) {
 
 function SchedulePage() {
   const fetchWeek = useServerFn(getThisWeek);
+  const refreshFn = useServerFn(triggerRefresh);
+  const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ["this-week"],
     queryFn: () => fetchWeek(),
+  });
+
+  const refreshMut = useMutation({
+    mutationFn: () => refreshFn(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["this-week"] }),
   });
 
   const [venueFilter, setVenueFilter] = useState<string>("all");
