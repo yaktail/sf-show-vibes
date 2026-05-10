@@ -189,7 +189,17 @@ function SchedulePage() {
               ))}
             </SelectContent>
           </Select>
-          <span className="ml-auto text-sm text-muted-foreground">
+          <Button
+            onClick={() => refreshMut.mutate()}
+            disabled={refreshMut.isPending}
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${refreshMut.isPending ? "animate-spin" : ""}`} />
+            {refreshMut.isPending ? "Refreshing…" : "Refresh"}
+          </Button>
+          <span className="text-sm text-muted-foreground">
             {grouped.reduce((n, [, s]) => n + s.length, 0)} shows
           </span>
         </div>
@@ -206,13 +216,8 @@ function SchedulePage() {
           <div className="rounded-lg border border-dashed border-border p-8 text-center">
             <p className="text-foreground">No shows loaded yet.</p>
             <p className="mt-2 text-sm text-muted-foreground">
-              The first scrape may not have run. Trigger it manually:
+              Click Refresh above to scrape this week's shows from foopee.com.
             </p>
-            <Button asChild className="mt-4" variant="secondary">
-              <a href="/api/public/cron/refresh" target="_blank" rel="noopener noreferrer">
-                Run refresh now
-              </a>
-            </Button>
           </div>
         )}
 
