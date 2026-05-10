@@ -37,8 +37,14 @@ function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][stri
   const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
   const link =
     track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
-  const hasTrack = !!track?.spotify_track_id;
-  const isCurrent = hasTrack && currentTrackId === track!.spotify_track_id;
+  const queue =
+    track?.top_track_ids && track.top_track_ids.length
+      ? track.top_track_ids
+      : track?.spotify_track_id
+        ? [track.spotify_track_id]
+        : [];
+  const hasTrack = queue.length > 0;
+  const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
 
   return (
@@ -46,7 +52,7 @@ function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][stri
       <button
         type="button"
         onClick={() => {
-          if (hasTrack) play(track!.spotify_track_id!, band);
+          if (hasTrack) play(queue, band);
         }}
         aria-label={hasTrack ? `Play ${band}` : `${band} — no Spotify match`}
         title={hasTrack ? `Play ${band}` : "No Spotify match"}
