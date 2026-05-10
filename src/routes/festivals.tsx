@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { getFestivals } from "@/lib/festivals.functions";
+import { getFestivals, getFestivalTracks, type TrackInfo } from "@/lib/festivals.functions";
 import { useSpotifyPlayer } from "@/components/spotify-player";
-import { Pause, Play, ExternalLink, ArrowLeft, MapPin, Calendar } from "lucide-react";
+import { Pause, Play, ExternalLink, ArrowLeft, MapPin, Calendar, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/festivals")({
   component: FestivalsPage,
@@ -36,20 +36,22 @@ function fmtRange(a: string, b: string): string {
 function BandRow({
   band,
   track,
+  loading,
 }: {
   band: string;
-  track: { spotify_track_id: string | null; spotify_url: string | null; top_track_ids: string[] };
+  track: TrackInfo | undefined;
+  loading: boolean;
 }) {
   const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
-  const queue = track.top_track_ids?.length
+  const queue = track?.top_track_ids?.length
     ? track.top_track_ids
-    : track.spotify_track_id
+    : track?.spotify_track_id
       ? [track.spotify_track_id]
       : [];
   const hasTrack = queue.length > 0;
   const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
-  const link = track.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
+  const link = track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
 
   return (
     <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60">
@@ -57,14 +59,20 @@ function BandRow({
         type="button"
         onClick={() => hasTrack && play(queue, band)}
         disabled={!hasTrack}
-        title={hasTrack ? `Play ${band}` : "No Spotify match"}
+        title={hasTrack ? `Play ${band}` : loading ? "Loading…" : "No Spotify match"}
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
           hasTrack
             ? "bg-primary text-primary-foreground hover:bg-primary/90"
             : "bg-muted text-muted-foreground cursor-not-allowed"
         }`}
       >
-        {showPause ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+        {loading && !hasTrack ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : showPause ? (
+          <Pause className="h-4 w-4 fill-current" />
+        ) : (
+          <Play className="h-4 w-4 fill-current" />
+        )}
       </button>
       <span className={`min-w-0 flex-1 truncate text-sm font-medium ${isCurrent ? "text-primary" : "text-foreground"}`}>
         {band}
@@ -84,7 +92,23 @@ function BandRow({
 
 function FestivalsPage() {
   const fn = useServerFn(getFestivals);
-  const { data, isLoading } = useQuery({ queryKey: ["festivals"], queryFn: () => fn() });
+  const tracksFn = useServerFn(getFestivalTracks);
+  const { data: festivals, isLoading } = useQuery({
+    queryKey: ["festivals"],
+    queryFn: () => fn(),
+  });
+  const { data: trackData } = useQuery({
+    queryKey: ["festival-tracks"],
+    queryFn: () => tracksFn(),
+    enabled: !!festivals?.length,
+    // Poll until backend reports no more pending bands.
+    refetchInterval: (q) => (q.state.data?.pending?.length ? 1500 : false),
+  });
+
+  const tracks = trackData?.tracks ?? {};
+  const pending = new Set(trackData?.pending ?? []);
+  // Until first response, every band is "loading".
+  const allLoading = !trackData;
 
   return (
     <div className="min-h-screen">
@@ -103,13 +127,13 @@ function FestivalsPage() {
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8">
         {isLoading && <div className="py-16 text-center text-muted-foreground">Loading festivals…</div>}
-        {!isLoading && data && data.length === 0 && (
+        {!isLoading && festivals && festivals.length === 0 && (
           <div className="rounded-2xl border border-dashed border-border/60 bg-card/30 p-10 text-center">
             <p className="text-foreground">No upcoming festivals.</p>
           </div>
         )}
         <div className="space-y-6 pb-20">
-          {data?.map((f) => (
+          {festivals?.map((f) => (
             <article key={f.slug} className="rounded-2xl border border-border bg-card p-5">
               <header className="mb-4">
                 <h2 className="font-display text-xl font-semibold text-foreground">{f.name}</h2>
@@ -124,7 +148,12 @@ function FestivalsPage() {
               </header>
               <div className="grid gap-2 sm:grid-cols-2">
                 {f.bands.map((b) => (
-                  <BandRow key={b} band={b} track={f.tracks[b]} />
+                  <BandRow
+                    key={b}
+                    band={b}
+                    track={tracks[b]}
+                    loading={allLoading || pending.has(b)}
+                  />
                 ))}
               </div>
             </article>

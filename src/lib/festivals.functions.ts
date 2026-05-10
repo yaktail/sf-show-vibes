@@ -81,21 +81,39 @@ const FESTIVALS: Festival[] = [
   },
 ];
 
-export type FestivalWithTracks = Festival & {
-  tracks: Record<
-    string,
-    { spotify_track_id: string | null; spotify_url: string | null; top_track_ids: string[] }
-  >;
+export type TrackInfo = {
+  spotify_track_id: string | null;
+  spotify_url: string | null;
+  top_track_ids: string[];
 };
 
+export type FestivalsTracks = {
+  tracks: Record<string, TrackInfo>;
+  pending: string[]; // band names still missing — client should poll again
+};
+
+const norm = (s: string) =>
+  s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "").trim();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function upcomingFestivals(): Festival[] {
+  const today = new Date().toISOString().slice(0, 10);
+  return FESTIVALS.filter((f) => f.endDate >= today).sort((a, b) =>
+    a.startDate.localeCompare(b.startDate),
+  );
+}
+
+// FAST: return festival metadata immediately — no Spotify calls.
 export const getFestivals = createServerFn({ method: "GET" }).handler(
-  async (): Promise<FestivalWithTracks[]> => {
-    const today = new Date().toISOString().slice(0, 10);
-    const upcoming = FESTIVALS.filter((f) => f.endDate >= today).sort((a, b) =>
-      a.startDate.localeCompare(b.startDate),
-    );
-    const allBands = Array.from(new Set(upcoming.flatMap((f) => f.bands)));
-    if (!allBands.length) return [];
+  async (): Promise<Festival[]> => upcomingFestivals(),
+);
+
+// SLOWER: return whatever tracks we have cached, and enrich a small batch
+// of missing bands on each call. Client polls until `pending` is empty.
+export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
+  async (): Promise<FestivalsTracks> => {
+    const allBands = Array.from(new Set(upcomingFestivals().flatMap((f) => f.bands)));
+    if (!allBands.length) return { tracks: {}, pending: [] };
 
     const { data: existing } = await supabaseAdmin
       .from("band_tracks")
@@ -103,28 +121,27 @@ export const getFestivals = createServerFn({ method: "GET" }).handler(
       .in("band_name", allBands);
     const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
 
-    // Enrich missing or stale rows. Spotify client-credentials rate limits
-    // hard, so retry on 429 with backoff and add a small delay between calls.
-    const norm = (s: string) =>
-      s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "").trim();
-    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    let budget = 12; // cap per-request work; remaining bands fill in next load
-    for (const band of allBands) {
+    const missing = allBands.filter((band) => {
       const row = have.get(band);
-      if (row && row.spotify_track_id && row.artist_name && norm(row.artist_name) === norm(band)) continue;
-      if (budget-- <= 0) break;
+      // Treat as resolved if we have a row at all (even with null track =
+      // confirmed "no match"). Only re-fetch when row is entirely absent.
+      return !row;
+    });
+
+    // Enrich a small batch this call so the response stays snappy.
+    const batch = missing.slice(0, 4);
+    for (const band of batch) {
       let match;
-      for (let attempt = 1; attempt <= 4; attempt++) {
+      for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           match = await findTopTrackForBand(band);
           break;
         } catch (e) {
-          const msg = e instanceof Error ? e.message : String(e);
-          if (attempt === 4) {
-            console.error(`festival enrich gave up for "${band}": ${msg}`);
+          if (attempt === 3) {
+            console.error(`festival enrich failed "${band}":`, e);
             break;
           }
-          await sleep(800 * attempt);
+          await sleep(600 * attempt);
         }
       }
       if (!match) continue;
@@ -134,24 +151,18 @@ export const getFestivals = createServerFn({ method: "GET" }).handler(
         checked_at: new Date().toISOString(),
       });
       have.set(band, { band_name: band, ...match });
-      await sleep(150);
     }
 
-    return upcoming.map((f) => ({
-      ...f,
-      tracks: Object.fromEntries(
-        f.bands.map((b) => {
-          const row = have.get(b);
-          return [
-            b,
-            {
-              spotify_track_id: row?.spotify_track_id ?? null,
-              spotify_url: row?.spotify_url ?? null,
-              top_track_ids: row?.top_track_ids ?? [],
-            },
-          ];
-        }),
-      ),
-    }));
+    const tracks: Record<string, TrackInfo> = {};
+    for (const band of allBands) {
+      const row = have.get(band);
+      tracks[band] = {
+        spotify_track_id: row?.spotify_track_id ?? null,
+        spotify_url: row?.spotify_url ?? null,
+        top_track_ids: row?.top_track_ids ?? [],
+      };
+    }
+    const pending = missing.slice(batch.length);
+    return { tracks, pending };
   },
 );
