@@ -62,7 +62,15 @@ function isSfVenue(venue: string): boolean {
   return /,\s*s\.?\s*f\.?\s*$/i.test(venue) || /,\s*s\.?f\.?,/i.test(venue);
 }
 
-function BandRow({ band, track }: { band: string; track: WeekShow["tracks"][string] }) {
+function BandRow({
+  band,
+  track,
+  isHeadliner,
+}: {
+  band: string;
+  track: WeekShow["tracks"][string];
+  isHeadliner?: boolean;
+}) {
   const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
   const link =
     track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
