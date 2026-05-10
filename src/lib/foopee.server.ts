@@ -46,7 +46,8 @@ function parseRange(text: string, referenceYear: number): [Date, Date] | null {
 
 export async function getCurrentWeekPageUrls(today = new Date()): Promise<string[]> {
   const html = await fetchText(BASE);
-  const rangeRe = /<a href="(http:\/\/www\.foopee\.com\/punk\/the-list\/by-date\.\d+\.html)">([^<]+)<\/a>/g;
+  // foopee uses uppercase tags; match relative or absolute by-date URLs.
+  const rangeRe = /<a\s+href="((?:http:\/\/www\.foopee\.com\/punk\/the-list\/)?by-date\.\d+\.html)">([^<]+)<\/a>/gi;
   const year = today.getFullYear();
   const weekEnd = new Date(today);
   weekEnd.setDate(weekEnd.getDate() + 6);
