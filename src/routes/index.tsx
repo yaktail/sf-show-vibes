@@ -322,7 +322,7 @@ function SchedulePage() {
         <div className="space-y-10">
           {grouped.map(([date, shows]) => (
             <section key={date}>
-              <h2 className="mb-4 flex items-baseline gap-3 font-display text-2xl font-bold">
+              <h2 className="sticky top-0 z-30 -mx-4 mb-4 flex items-baseline gap-3 border-b border-border/60 bg-background/85 px-4 py-3 font-display text-2xl font-bold backdrop-blur-md">
                 <span className="text-foreground">
                   {formatDateHeading(date)}
                 </span>
