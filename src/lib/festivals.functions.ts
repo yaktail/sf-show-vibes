@@ -103,24 +103,38 @@ export const getFestivals = createServerFn({ method: "GET" }).handler(
       .in("band_name", allBands);
     const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
 
-    // Enrich missing or empty rows in the background-style loop (sequential to
-    // avoid Spotify rate limits). Skip rows already populated.
+    // Enrich missing or stale rows. Spotify client-credentials rate limits
+    // hard, so retry on 429 with backoff and add a small delay between calls.
     const norm = (s: string) =>
       s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "").trim();
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    let budget = 12; // cap per-request work; remaining bands fill in next load
     for (const band of allBands) {
       const row = have.get(band);
       if (row && row.spotify_track_id && row.artist_name && norm(row.artist_name) === norm(band)) continue;
-      try {
-        const match = await findTopTrackForBand(band);
-        await supabaseAdmin.from("band_tracks").upsert({
-          band_name: band,
-          ...match,
-          checked_at: new Date().toISOString(),
-        });
-        have.set(band, { band_name: band, ...match });
-      } catch (e) {
-        console.error("festival enrich failed for", band, e);
+      if (budget-- <= 0) break;
+      let match;
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        try {
+          match = await findTopTrackForBand(band);
+          break;
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (attempt === 4) {
+            console.error(`festival enrich gave up for "${band}": ${msg}`);
+            break;
+          }
+          await sleep(800 * attempt);
+        }
       }
+      if (!match) continue;
+      await supabaseAdmin.from("band_tracks").upsert({
+        band_name: band,
+        ...match,
+        checked_at: new Date().toISOString(),
+      });
+      have.set(band, { band_name: band, ...match });
+      await sleep(150);
     }
 
     return upcoming.map((f) => ({
