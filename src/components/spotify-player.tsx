@@ -81,7 +81,8 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
 
     if (controllerRef.current) {
       controllerRef.current.loadUri(uri);
-      controllerRef.current.play();
+      // The iframe needs a beat after loadUri before play() takes effect.
+      setTimeout(() => controllerRef.current?.play(), 250);
       return;
     }
 
