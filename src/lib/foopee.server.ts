@@ -126,25 +126,23 @@ export async function scrapeWeekPage(url: string, today = new Date()): Promise<P
   const year = today.getFullYear();
   const shows: ParsedShow[] = [];
 
-  // Each date section: <li><a name="..."><b>Mon May 11</b></a><ul>...</ul></li>
-  const dateRe = /<li><a name="[^"]*"><b>([^<]+)<\/b><\/a><ul>([\s\S]*?)<\/ul>/g;
+  // Each date section: <LI><A NAME="..."><B>Mon May 11</B></A><UL> ... </UL>
+  // Items inside have no closing </LI>; section ends at </UL>.
+  const dateRe = /<li>\s*<a\s+name="[^"]*"\s*>\s*<b>([^<]+)<\/b>\s*<\/a>\s*<ul>([\s\S]*?)<\/ul>/gi;
   let dm: RegExpExecArray | null;
   while ((dm = dateRe.exec(html))) {
     const dateStr = parseDateHeader(dm[1].trim(), year);
     if (!dateStr) continue;
     const inner = dm[2];
-    // Each show: <li>...</li>
-    const showRe = /<li>([\s\S]*?)<\/li>/g;
-    let sm: RegExpExecArray | null;
-    while ((sm = showRe.exec(inner))) {
-      const showHtml = sm[1].trim();
-      // Venue: first <b><a ...>VENUE</a></b>
-      const venueM = showHtml.match(/<b><a [^>]*>([^<]+)<\/a><\/b>/);
+    // Split on <LI> (no closing tag); first split is empty.
+    const items = inner.split(/<li>/i).slice(1);
+    for (const showHtml of items) {
+      // Venue: first <B><A ...>VENUE</A></B>
+      const venueM = showHtml.match(/<b>\s*<a\s+[^>]*>([^<]+)<\/a>\s*<\/b>/i);
       if (!venueM) continue;
       const venue = stripHtml(venueM[1]);
-      // Remove venue match, then collect band links
       const afterVenue = showHtml.slice((venueM.index ?? 0) + venueM[0].length);
-      const bandRe = /<a href="[^"]*by-band[^"]*"[^>]*>([^<]+)<\/a>/g;
+      const bandRe = /<a\s+href="[^"]*by-band[^"]*"[^>]*>([^<]+)<\/a>/gi;
       const bands: string[] = [];
       let bm: RegExpExecArray | null;
       let lastBandEnd = 0;
