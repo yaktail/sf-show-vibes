@@ -47,6 +47,8 @@ const EMPTY: SpotifyMatch = {
   top_track_ids: [],
 };
 
+const SPOTIFY_ID_RE = /^[A-Za-z0-9]{22}$/;
+
 function normalize(s: string): string {
   return s
     .toLowerCase()
@@ -55,11 +57,61 @@ function normalize(s: string): string {
     .trim();
 }
 
+async function findViaPublicSpotifyEmbed(bandName: string): Promise<SpotifyMatch | null> {
+  try {
+    const q = encodeURIComponent(`${bandName} Spotify artist open.spotify.com`);
+    const searchRes = await fetch(`https://duckduckgo.com/html/?q=${q}`, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+    });
+    if (!searchRes.ok) return null;
+    const searchHtml = await searchRes.text();
+    const artistIds = Array.from(
+      new Set(
+        Array.from(searchHtml.matchAll(/open\.spotify\.com\/artist\/([A-Za-z0-9]+)/g))
+          .map((m) => m[1])
+          .filter((id) => SPOTIFY_ID_RE.test(id)),
+      ),
+    );
+
+    for (const artistId of artistIds.slice(0, 3)) {
+      const embedRes = await fetch(`https://open.spotify.com/embed/artist/${artistId}`, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+      });
+      if (!embedRes.ok) continue;
+      const embedHtml = await embedRes.text();
+      const trackIds = Array.from(
+        new Set(
+          Array.from(embedHtml.matchAll(/spotify:track:([A-Za-z0-9]+)/g))
+            .map((m) => m[1])
+            .filter((id) => SPOTIFY_ID_RE.test(id)),
+        ),
+      );
+      if (trackIds.length) {
+        return {
+          spotify_track_id: trackIds[0],
+          spotify_url: `https://open.spotify.com/track/${trackIds[0]}`,
+          preview_url: null,
+          artist_name: bandName,
+          top_track_ids: trackIds.slice(0, 10),
+        };
+      }
+    }
+  } catch (e) {
+    console.error(`public Spotify fallback failed "${bandName}":`, e);
+  }
+  return null;
+}
+
 // Find the band on Spotify (artist search), then return their top tracks.
 // We search artists explicitly so we match the band itself, not a track whose
 // title happens to contain the band's name.
 export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatch> {
-  const token = await getAccessToken();
+  let token: string;
+  try {
+    token = await getAccessToken();
+  } catch (e) {
+    return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
+  }
   const target = normalize(bandName);
 
   // 1) Artist search — quoted exact + fuzzy fallback in one call via field filter.
@@ -69,7 +121,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!aRes.ok) {
-    if (aRes.status === 429) throw new Error("Spotify rate limited");
+    if (aRes.status === 429) return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
     return EMPTY;
   }
   const aData = (await aRes.json()) as {

@@ -123,9 +123,9 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
 
     const missing = allBands.filter((band) => {
       const row = have.get(band);
-      // Treat as resolved if we have a row at all (even with null track =
-      // confirmed "no match"). Only re-fetch when row is entirely absent.
-      return !row;
+      // Retry rows without a playable track; failed lookups should not get
+      // stuck as permanently resolved.
+      return !row || (!row.spotify_track_id && !row.top_track_ids?.length);
     });
 
     // Enrich a small batch this call so the response stays snappy.
@@ -144,7 +144,7 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
           await sleep(600 * attempt);
         }
       }
-      if (!match) continue;
+      if (!match?.spotify_track_id && !match?.top_track_ids?.length) continue;
       await supabaseAdmin.from("band_tracks").upsert({
         band_name: band,
         ...match,
