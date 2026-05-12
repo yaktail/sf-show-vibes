@@ -42,7 +42,7 @@ function BandRow({
   track: TrackInfo | undefined;
   loading: boolean;
 }) {
-  const { play, currentTrackId, isPlaying } = useSpotifyPlayer();
+  const { play, pause, resume, currentTrackId, isPlaying } = useSpotifyPlayer();
   const queue = track?.top_track_ids?.length
     ? track.top_track_ids
     : track?.spotify_track_id
@@ -54,13 +54,20 @@ function BandRow({
   const searchLink = `https://open.spotify.com/search/${encodeURIComponent(band)}`;
   const link = track?.spotify_url ?? searchLink;
 
+  const onPlayClick = () => {
+    if (showPause) pause();
+    else if (isCurrent) resume();
+    else play(queue, band);
+  };
+
   return (
     <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60">
       {hasTrack ? (
         <button
           type="button"
-          onClick={() => play(queue, band)}
-          title={`Play ${band}`}
+          onClick={onPlayClick}
+          aria-label={showPause ? `Pause ${band}` : `Play ${band}`}
+          title={showPause ? `Pause ${band}` : `Play ${band}`}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {showPause ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}

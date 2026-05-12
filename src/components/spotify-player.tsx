@@ -19,6 +19,8 @@ type SpotifyController = {
 
 type Ctx = {
   play: (trackIds: string[], label: string) => void;
+  pause: () => void;
+  resume: () => void;
   next: () => void;
   currentTrackId: string | null;
   isPlaying: boolean;
@@ -75,14 +77,16 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
     indexRef.current = i;
     setCurrentTrackId(id);
     setHasNext(i < queueRef.current.length - 1);
+    // Optimistically reflect the new track immediately — don't carry over the
+    // previous track's isPlaying state while the iframe is loading.
+    setIsPlaying(true);
     const api = await apiReadyRef.current;
     if (!api || !containerRef.current) return;
     const uri = `spotify:track:${id}`;
 
     if (controllerRef.current) {
       controllerRef.current.loadUri(uri);
-      // The iframe needs a beat after loadUri before play() takes effect.
-      setTimeout(() => controllerRef.current?.play(), 250);
+      // loadUri auto-plays the new track; no extra play() needed.
       return;
     }
 
@@ -94,8 +98,22 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
         const data = e?.data ?? e;
         if (typeof data?.isPaused === "boolean") setIsPlaying(!data.isPaused);
       });
-      c.play();
+      // Wait for the iframe to signal it's ready before calling play().
+      // Calling play() in the create callback is a documented cause of
+      // silently-failing first playback.
+      c.addListener("ready", () => c.play());
     });
+  }, []);
+
+  const pause = useCallback(() => {
+    controllerRef.current?.pause();
+    setIsPlaying(false);
+  }, []);
+
+  const resume = useCallback(() => {
+    if (!controllerRef.current) return;
+    controllerRef.current.resume();
+    setIsPlaying(true);
   }, []);
 
   const play = useCallback(
@@ -115,7 +133,7 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
   }, [playTrackAt]);
 
   return (
-    <SpotifyPlayerCtx.Provider value={{ play, next, currentTrackId, isPlaying, hasNext }}>
+    <SpotifyPlayerCtx.Provider value={{ play, pause, resume, next, currentTrackId, isPlaying, hasNext }}>
       {children}
       <div
         className={`fixed inset-x-0 bottom-0 z-50 transition-transform duration-300 ${
