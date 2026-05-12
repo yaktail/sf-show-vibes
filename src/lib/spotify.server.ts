@@ -106,6 +106,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
     `https://api.spotify.com/v1/artists/${artist.id}/top-tracks?market=US`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
+  if (tRes.status === 429) throw new Error("Spotify rate limited");
   if (tRes.ok) {
     const tData = (await tRes.json()) as { tracks?: T[] };
     tracks = tData.tracks ?? [];
@@ -118,6 +119,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
       `https://api.spotify.com/v1/search?q=${sq}&type=track&limit=20&market=US`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
+    if (sRes.status === 429) throw new Error("Spotify rate limited");
     if (sRes.ok) {
       const sData = (await sRes.json()) as { tracks?: { items?: T[] } };
       const items = sData.tracks?.items ?? [];
@@ -131,7 +133,11 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
     }
   }
 
-  if (!tracks.length) return EMPTY;
+  if (!tracks.length) {
+    // Artist exists but we couldn't load tracks (likely transient API hiccup).
+    // Treat as a soft failure so we retry next run instead of caching EMPTY.
+    throw new Error("Spotify tracks unavailable");
+  }
   const top = tracks[0];
   return {
     spotify_track_id: top.id,

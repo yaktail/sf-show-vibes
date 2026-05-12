@@ -84,6 +84,8 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
           checked_at: new Date().toISOString(),
         });
         enriched++;
+        // Gentle pacing so Spotify doesn't 429 us mid-batch.
+        await new Promise((r) => setTimeout(r, 120));
       }
     }
 
