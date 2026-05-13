@@ -116,7 +116,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         });
         enriched++;
         // Gentle pacing so Spotify doesn't 429 us mid-batch.
-        await new Promise((r) => setTimeout(r, 400));
+        await new Promise((r) => setTimeout(r, 1500));
       }
     }
 
