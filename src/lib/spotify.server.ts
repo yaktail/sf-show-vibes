@@ -58,6 +58,7 @@ function normalize(s: string): string {
 }
 
 async function findViaPublicSpotifyEmbed(bandName: string): Promise<SpotifyMatch | null> {
+  const target = normalize(bandName);
   try {
     const q = encodeURIComponent(`${bandName} Spotify artist open.spotify.com`);
     const searchRes = await fetch(`https://duckduckgo.com/html/?q=${q}`, {
@@ -79,6 +80,11 @@ async function findViaPublicSpotifyEmbed(bandName: string): Promise<SpotifyMatch
       });
       if (!embedRes.ok) continue;
       const embedHtml = await embedRes.text();
+      // Verify the embed page is for the band we asked about — DDG can
+      // surface unrelated artists when the band name overlaps a song title.
+      const nameMatch = embedHtml.match(/"name"\s*:\s*"([^"]+)"/);
+      const embedName = nameMatch?.[1];
+      if (!embedName || normalize(embedName) !== target) continue;
       const trackIds = Array.from(
         new Set(
           Array.from(embedHtml.matchAll(/spotify:track:([A-Za-z0-9]+)/g))
@@ -91,7 +97,7 @@ async function findViaPublicSpotifyEmbed(bandName: string): Promise<SpotifyMatch
           spotify_track_id: trackIds[0],
           spotify_url: `https://open.spotify.com/track/${trackIds[0]}`,
           preview_url: null,
-          artist_name: bandName,
+          artist_name: embedName,
           top_track_ids: trackIds.slice(0, 10),
         };
       }
@@ -155,12 +161,17 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
       items = aData2.artists?.items ?? [];
     }
   }
-  if (!items.length) return EMPTY;
+  // If the API didn't return any candidates at all, fall back to the public
+  // embed scrape. Low-popularity artists ("Ike Dweck", small local acts)
+  // often have a real Spotify profile that the search API just doesn't surface.
+  if (!items.length) return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
 
   // Take the FIRST artist whose name is an exact (normalized) match —
-  // preserving Spotify's own ordering. If none match exactly, no preview.
+  // preserving Spotify's own ordering. Same fallback if no exact match: the
+  // band may exist on Spotify under the exact normalized name but only show
+  // up via a web search rather than the API search ranking.
   const artist = items.find((a) => normalize(a.name) === target);
-  if (!artist) return EMPTY;
+  if (!artist) return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
 
   // 2) Top tracks for that artist. The /top-tracks endpoint is sometimes
   // 403'd for client-credentials apps, so fall back to a track search
