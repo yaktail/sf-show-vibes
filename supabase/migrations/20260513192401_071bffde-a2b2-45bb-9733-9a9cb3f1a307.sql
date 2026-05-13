@@ -1,0 +1,1 @@
+DELETE FROM public.band_tracks WHERE spotify_track_id IS NULL;

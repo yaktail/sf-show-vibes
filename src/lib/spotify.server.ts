@@ -1,6 +1,20 @@
 // Spotify Web API client using client-credentials flow (server-only, no user login).
+//
+// Design notes:
+// - Single artist search per band (one API call) to minimize rate-limit burn.
+// - One backup track-search call ONLY when /top-tracks 403s or returns nothing.
+// - Any 429 is treated as transient and THROWN — callers must NOT cache that
+//   as a permanent miss. Same for network errors. Only an honest 200-with-no-
+//   matching-artist returns EMPTY.
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
+
+export class SpotifyRateLimitedError extends Error {
+  constructor() {
+    super("Spotify rate limited");
+    this.name = "SpotifyRateLimitedError";
+  }
+}
 
 async function getAccessToken(): Promise<string> {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 30_000) {
@@ -19,6 +33,7 @@ async function getAccessToken(): Promise<string> {
     },
     body: "grant_type=client_credentials",
   });
+  if (res.status === 429) throw new SpotifyRateLimitedError();
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`Spotify token failed [${res.status}]: ${body}`);
@@ -47,8 +62,6 @@ const EMPTY: SpotifyMatch = {
   top_track_ids: [],
 };
 
-const SPOTIFY_ID_RE = /^[A-Za-z0-9]{22}$/;
-
 function normalize(s: string): string {
   return s
     .toLowerCase()
@@ -57,128 +70,38 @@ function normalize(s: string): string {
     .trim();
 }
 
-async function findViaPublicSpotifyEmbed(bandName: string): Promise<SpotifyMatch | null> {
-  const target = normalize(bandName);
-  try {
-    const q = encodeURIComponent(`${bandName} Spotify artist open.spotify.com`);
-    const searchRes = await fetch(`https://duckduckgo.com/html/?q=${q}`, {
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
-    if (!searchRes.ok) return null;
-    const searchHtml = await searchRes.text();
-    const artistIds = Array.from(
-      new Set(
-        Array.from(searchHtml.matchAll(/open\.spotify\.com\/artist\/([A-Za-z0-9]+)/g))
-          .map((m) => m[1])
-          .filter((id) => SPOTIFY_ID_RE.test(id)),
-      ),
-    );
-
-    for (const artistId of artistIds.slice(0, 3)) {
-      const embedRes = await fetch(`https://open.spotify.com/embed/artist/${artistId}`, {
-        headers: { "User-Agent": "Mozilla/5.0" },
-      });
-      if (!embedRes.ok) continue;
-      const embedHtml = await embedRes.text();
-      // Verify the embed page is for the band we asked about — DDG can
-      // surface unrelated artists when the band name overlaps a song title.
-      const nameMatch = embedHtml.match(/"name"\s*:\s*"([^"]+)"/);
-      const embedName = nameMatch?.[1];
-      if (!embedName || normalize(embedName) !== target) continue;
-      const trackIds = Array.from(
-        new Set(
-          Array.from(embedHtml.matchAll(/spotify:track:([A-Za-z0-9]+)/g))
-            .map((m) => m[1])
-            .filter((id) => SPOTIFY_ID_RE.test(id)),
-        ),
-      );
-      if (trackIds.length) {
-        return {
-          spotify_track_id: trackIds[0],
-          spotify_url: `https://open.spotify.com/track/${trackIds[0]}`,
-          preview_url: null,
-          artist_name: embedName,
-          top_track_ids: trackIds.slice(0, 10),
-        };
-      }
-    }
-  } catch (e) {
-    console.error(`public Spotify fallback failed "${bandName}":`, e);
-  }
-  return null;
-}
-
 // Find the band on Spotify (artist search), then return their top tracks.
-// We search artists explicitly so we match the band itself, not a track whose
-// title happens to contain the band's name.
-export class SpotifyRateLimitedError extends Error {
-  constructor() {
-    super("Spotify rate limited");
-    this.name = "SpotifyRateLimitedError";
-  }
-}
-
 export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatch> {
-  let token: string;
-  try {
-    token = await getAccessToken();
-  } catch (e) {
-    return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
-  }
+  const token = await getAccessToken();
   const target = normalize(bandName);
 
-  // 1) Artist search — quoted exact + fuzzy fallback in one call via field filter.
-  // limit=50 (the API max) gives low-popularity artists a better chance of
-  // surfacing in the result set before we fall back to the DDG scrape.
+  // 1) Single artist search. limit=50 (API max) gives low-popularity artists
+  // a fair shot at appearing in results.
   const q = encodeURIComponent(`artist:"${bandName}"`);
   const aRes = await fetch(
     `https://api.spotify.com/v1/search?q=${q}&type=artist&limit=50`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
+  if (aRes.status === 429) throw new SpotifyRateLimitedError();
   if (!aRes.ok) {
-    if (aRes.status === 429) {
-      // Try the DDG embed scrape — that path doesn't use our rate-limited token.
-      // If it also fails, throw so the caller knows this was transient and
-      // doesn't cache an EMPTY row.
-      const fallback = await findViaPublicSpotifyEmbed(bandName);
-      if (fallback) return fallback;
-      throw new SpotifyRateLimitedError();
-    }
-    return EMPTY;
+    throw new Error(`Spotify artist search failed [${aRes.status}]`);
   }
   const aData = (await aRes.json()) as {
     artists?: { items?: Array<{ id: string; name: string; popularity: number }> };
   };
-  let items = aData.artists?.items ?? [];
+  const items = aData.artists?.items ?? [];
 
-  // Fallback: plain search if quoted artist filter returned nothing.
-  if (!items.length) {
-    const q2 = encodeURIComponent(bandName);
-    const aRes2 = await fetch(
-      `https://api.spotify.com/v1/search?q=${q2}&type=artist&limit=50`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (aRes2.ok) {
-      const aData2 = (await aRes2.json()) as typeof aData;
-      items = aData2.artists?.items ?? [];
-    }
-  }
-  // If the API didn't return any candidates at all, fall back to the public
-  // embed scrape. Low-popularity artists ("Ike Dweck", small local acts)
-  // often have a real Spotify profile that the search API just doesn't surface.
-  if (!items.length) return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
-
-  // Take the FIRST artist whose name is an exact (normalized) match —
-  // preserving Spotify's own ordering. Same fallback if no exact match: the
-  // band may exist on Spotify under the exact normalized name but only show
-  // up via a web search rather than the API search ranking.
+  // First exact (normalized) name match — preserving Spotify's own ordering.
   const artist = items.find((a) => normalize(a.name) === target);
-  if (!artist) return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
+  if (!artist) return EMPTY; // honest miss — safe to cache
 
-  // 2) Top tracks for that artist. The /top-tracks endpoint is sometimes
-  // 403'd for client-credentials apps, so fall back to a track search
-  // filtered to this exact artist id.
-  type T = { id: string; preview_url: string | null; external_urls: { spotify: string }; artists: Array<{ id: string }> };
+  // 2) Top tracks for that artist.
+  type T = {
+    id: string;
+    preview_url: string | null;
+    external_urls: { spotify: string };
+    artists: Array<{ id: string }>;
+  };
   let tracks: T[] = [];
 
   const tRes = await fetch(
@@ -192,7 +115,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
   }
 
   if (!tracks.length) {
-    // Fallback: search for tracks and keep only ones credited to this artist.
+    // Single backup: search tracks filtered by this artist id.
     const sq = encodeURIComponent(`artist:"${artist.name}"`);
     const sRes = await fetch(
       `https://api.spotify.com/v1/search?q=${sq}&type=track&limit=20&market=US`,
@@ -201,9 +124,9 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
     if (sRes.status === 429) throw new SpotifyRateLimitedError();
     if (sRes.ok) {
       const sData = (await sRes.json()) as { tracks?: { items?: T[] } };
-      const items = sData.tracks?.items ?? [];
+      const sItems = sData.tracks?.items ?? [];
       const seen = new Set<string>();
-      tracks = items.filter((t) => {
+      tracks = sItems.filter((t) => {
         if (!t.artists.some((a) => a.id === artist.id)) return false;
         if (seen.has(t.id)) return false;
         seen.add(t.id);
@@ -213,8 +136,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
   }
 
   if (!tracks.length) {
-    // Artist exists but we couldn't load tracks (likely transient API hiccup).
-    // Treat as a soft failure so we retry next run instead of caching EMPTY.
+    // Artist exists but no tracks loaded — treat as transient so we retry.
     throw new Error("Spotify tracks unavailable");
   }
   const top = tracks[0];
