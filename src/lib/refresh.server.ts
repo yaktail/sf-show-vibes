@@ -33,9 +33,33 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
       if (insErr) throw insErr;
     }
 
-    const uniqueBands = Array.from(
-      new Set(shows.flatMap((s) => s.bands).map((b) => b.trim()).filter(Boolean)),
-    );
+    // Priority order: SF headliners first, then other headliners, then
+    // everyone else. Wall-time-limited runs (Workers) get the most
+    // user-visible bands enriched before timing out.
+    const isSfVenue = (v: string) =>
+      /,\s*s\.?\s*f\.?\s*$/i.test(v) || /,\s*s\.?f\.?,/i.test(v);
+    const tier1: string[] = [];
+    const tier2: string[] = [];
+    const tier3: string[] = [];
+    const seen = new Set<string>();
+    for (const s of shows) {
+      const bands = (s.bands ?? []).map((b) => b.trim()).filter(Boolean);
+      if (!bands.length) continue;
+      const headliner = bands[0];
+      if (!seen.has(headliner)) {
+        seen.add(headliner);
+        if (isSfVenue(s.venue)) tier1.push(headliner);
+        else tier2.push(headliner);
+      }
+      for (let i = 1; i < bands.length; i++) {
+        const b = bands[i];
+        if (!seen.has(b)) {
+          seen.add(b);
+          tier3.push(b);
+        }
+      }
+    }
+    const uniqueBands = [...tier1, ...tier2, ...tier3];
     const staleCutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString();
 
     const norm = (s: string) =>

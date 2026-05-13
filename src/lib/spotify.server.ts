@@ -128,9 +128,11 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
   const target = normalize(bandName);
 
   // 1) Artist search — quoted exact + fuzzy fallback in one call via field filter.
+  // limit=50 (the API max) gives low-popularity artists a better chance of
+  // surfacing in the result set before we fall back to the DDG scrape.
   const q = encodeURIComponent(`artist:"${bandName}"`);
   const aRes = await fetch(
-    `https://api.spotify.com/v1/search?q=${q}&type=artist&limit=10`,
+    `https://api.spotify.com/v1/search?q=${q}&type=artist&limit=50`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!aRes.ok) {
@@ -153,7 +155,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
   if (!items.length) {
     const q2 = encodeURIComponent(bandName);
     const aRes2 = await fetch(
-      `https://api.spotify.com/v1/search?q=${q2}&type=artist&limit=10`,
+      `https://api.spotify.com/v1/search?q=${q2}&type=artist&limit=50`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
     if (aRes2.ok) {

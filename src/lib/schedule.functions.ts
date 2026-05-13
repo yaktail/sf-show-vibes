@@ -33,6 +33,11 @@ const ENRICH_BATCH = 2;
 const INTER_BAND_SLEEP_MS = 400;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Matches the client-side check in src/routes/index.tsx — keep in sync.
+function isSfVenue(venue: string): boolean {
+  return /,\s*s\.?\s*f\.?\s*$/i.test(venue) || /,\s*s\.?f\.?,/i.test(venue);
+}
+
 export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): Promise<WeekData> => {
   const today = new Date();
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -50,18 +55,33 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
     .order("venue", { ascending: true });
   if (error) throw error;
 
-  // Bands in render order — date asc, venue asc — so enrichment chases the
-  // top of the page first and the client sees buttons appear in reading order.
-  const orderedBands: string[] = [];
+  // Priority tiers for enrichment order — bands a user is most likely to
+  // care about get a play button first:
+  //   1. Headliners (band[0]) at SF venues
+  //   2. Headliners at non-SF venues
+  //   3. Everyone else, in date asc / venue asc / position asc order
+  const tier1: string[] = [];
+  const tier2: string[] = [];
+  const tier3: string[] = [];
   const seenBands = new Set<string>();
   for (const s of shows ?? []) {
-    for (const b of s.bands ?? []) {
+    const bands = s.bands ?? [];
+    if (!bands.length) continue;
+    const headliner = bands[0];
+    if (!seenBands.has(headliner)) {
+      seenBands.add(headliner);
+      if (isSfVenue(s.venue)) tier1.push(headliner);
+      else tier2.push(headliner);
+    }
+    for (let i = 1; i < bands.length; i++) {
+      const b = bands[i];
       if (!seenBands.has(b)) {
         seenBands.add(b);
-        orderedBands.push(b);
+        tier3.push(b);
       }
     }
   }
+  const orderedBands = [...tier1, ...tier2, ...tier3];
 
   let trackMap = new Map<string, TrackRow & { checked_at: string | null }>();
   if (orderedBands.length) {
