@@ -29,7 +29,7 @@ function hydrateProcessEnv(env: unknown) {
   if (!env || typeof env !== "object" || typeof process === "undefined") return;
 
   for (const [key, value] of Object.entries(env as Record<string, unknown>)) {
-    if (typeof value === "string" && process.env[key] == null) {
+    if (typeof value === "string" && value && !process.env[key]) {
       process.env[key] = value;
     }
   }
