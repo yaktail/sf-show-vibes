@@ -105,6 +105,13 @@ async function findViaPublicSpotifyEmbed(bandName: string): Promise<SpotifyMatch
 // Find the band on Spotify (artist search), then return their top tracks.
 // We search artists explicitly so we match the band itself, not a track whose
 // title happens to contain the band's name.
+export class SpotifyRateLimitedError extends Error {
+  constructor() {
+    super("Spotify rate limited");
+    this.name = "SpotifyRateLimitedError";
+  }
+}
+
 export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatch> {
   let token: string;
   try {
@@ -121,7 +128,14 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
     { headers: { Authorization: `Bearer ${token}` } },
   );
   if (!aRes.ok) {
-    if (aRes.status === 429) return (await findViaPublicSpotifyEmbed(bandName)) ?? EMPTY;
+    if (aRes.status === 429) {
+      // Try the DDG embed scrape — that path doesn't use our rate-limited token.
+      // If it also fails, throw so the caller knows this was transient and
+      // doesn't cache an EMPTY row.
+      const fallback = await findViaPublicSpotifyEmbed(bandName);
+      if (fallback) return fallback;
+      throw new SpotifyRateLimitedError();
+    }
     return EMPTY;
   }
   const aData = (await aRes.json()) as {
@@ -158,7 +172,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
     `https://api.spotify.com/v1/artists/${artist.id}/top-tracks?market=US`,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  if (tRes.status === 429) throw new Error("Spotify rate limited");
+  if (tRes.status === 429) throw new SpotifyRateLimitedError();
   if (tRes.ok) {
     const tData = (await tRes.json()) as { tracks?: T[] };
     tracks = tData.tracks ?? [];
@@ -171,7 +185,7 @@ export async function findTopTrackForBand(bandName: string): Promise<SpotifyMatc
       `https://api.spotify.com/v1/search?q=${sq}&type=track&limit=20&market=US`,
       { headers: { Authorization: `Bearer ${token}` } },
     );
-    if (sRes.status === 429) throw new Error("Spotify rate limited");
+    if (sRes.status === 429) throw new SpotifyRateLimitedError();
     if (sRes.ok) {
       const sData = (await sRes.json()) as { tracks?: { items?: T[] } };
       const items = sData.tracks?.items ?? [];

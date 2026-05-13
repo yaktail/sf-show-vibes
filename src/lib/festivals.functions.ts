@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { findTopTrackForBand } from "@/lib/spotify.server";
+import { findTopTrackForBand, SpotifyRateLimitedError } from "@/lib/spotify.server";
 
 export type Festival = {
   slug: string;
@@ -137,14 +137,20 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
     });
 
     // Enrich a small batch this call so the response stays snappy.
-    const batch = missing.slice(0, 4);
+    const batch = missing.slice(0, 2);
+    let rateLimitedThisBatch = false;
     for (const band of batch) {
+      if (rateLimitedThisBatch) break;
       let match;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           match = await findTopTrackForBand(band);
           break;
         } catch (e) {
+          if (e instanceof SpotifyRateLimitedError) {
+            rateLimitedThisBatch = true;
+            break;
+          }
           if (attempt === 3) {
             console.error(`festival enrich failed "${band}":`, e);
             break;
@@ -152,19 +158,22 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
           await sleep(600 * attempt);
         }
       }
-      // Always upsert — even an empty result needs a checked_at so the poll
-      // loop stops asking about this band for the next hour.
-      const row = {
-        band_name: band,
-        spotify_track_id: match?.spotify_track_id ?? null,
-        spotify_url: match?.spotify_url ?? null,
-        preview_url: match?.preview_url ?? null,
-        artist_name: match?.artist_name ?? band,
-        top_track_ids: match?.top_track_ids ?? [],
-        checked_at: new Date().toISOString(),
-      };
-      await supabaseAdmin.from("band_tracks").upsert(row);
-      have.set(band, row);
+      // Only upsert on a concrete answer. If undefined (rate limit or
+      // exhausted retries), leave the band in `pending` so we retry later.
+      if (match !== undefined) {
+        const row = {
+          band_name: band,
+          spotify_track_id: match.spotify_track_id,
+          spotify_url: match.spotify_url,
+          preview_url: match.preview_url,
+          artist_name: match.artist_name ?? band,
+          top_track_ids: match.top_track_ids,
+          checked_at: new Date().toISOString(),
+        };
+        await supabaseAdmin.from("band_tracks").upsert(row);
+        have.set(band, row);
+      }
+      await sleep(400);
     }
 
     const tracks: Record<string, TrackInfo> = {};

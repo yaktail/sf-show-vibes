@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { scrapeCurrentWeek } from "@/lib/foopee.server";
-import { findTopTrackForBand } from "@/lib/spotify.server";
+import { findTopTrackForBand, SpotifyRateLimitedError } from "@/lib/spotify.server";
 
 const STALE_DAYS = 30;
 
@@ -59,7 +59,9 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
         return row.checked_at < staleCutoff;
       });
+      let rateLimited = false;
       for (const band of toEnrich) {
+        if (rateLimited) break;
         let match;
         let attempts = 0;
         while (attempts < 3) {
@@ -67,13 +69,18 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
             match = await findTopTrackForBand(band);
             break;
           } catch (e) {
+            if (e instanceof SpotifyRateLimitedError) {
+              // Stop the entire enrichment loop — the page-poll path
+              // will pick up where we left off once the rate limit clears.
+              rateLimited = true;
+              break;
+            }
             attempts++;
             const msg = e instanceof Error ? e.message : String(e);
             if (attempts >= 3) {
               console.error(`enrich gave up for "${band}": ${msg}`);
               break;
             }
-            // Spotify rate limit — wait and retry.
             await new Promise((r) => setTimeout(r, 1500 * attempts));
           }
         }
@@ -85,7 +92,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         });
         enriched++;
         // Gentle pacing so Spotify doesn't 429 us mid-batch.
-        await new Promise((r) => setTimeout(r, 120));
+        await new Promise((r) => setTimeout(r, 400));
       }
     }
 

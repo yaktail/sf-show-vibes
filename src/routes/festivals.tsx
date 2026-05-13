@@ -111,8 +111,9 @@ function FestivalsPage() {
     queryKey: ["festival-tracks"],
     queryFn: () => tracksFn(),
     enabled: !!festivals?.length,
-    // Poll until backend reports no more pending bands.
-    refetchInterval: (q) => (q.state.data?.pending?.length ? 1500 : false),
+    // Poll until backend reports no more pending bands. 3s pacing keeps
+    // us under Spotify's client-credentials rate limit.
+    refetchInterval: (q) => (q.state.data?.pending?.length ? 3000 : false),
   });
 
   const tracks = trackData?.tracks ?? {};

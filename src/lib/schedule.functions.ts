@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runRefresh } from "@/lib/refresh.server";
-import { findTopTrackForBand } from "@/lib/spotify.server";
+import { findTopTrackForBand, SpotifyRateLimitedError } from "@/lib/spotify.server";
 
 type TrackRow = {
   spotify_track_id: string | null;
@@ -29,7 +29,8 @@ export type WeekData = {
 };
 
 const RECENT_ATTEMPT_MS = 60 * 60 * 1000;
-const ENRICH_BATCH = 4;
+const ENRICH_BATCH = 2;
+const INTER_BAND_SLEEP_MS = 400;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): Promise<WeekData> => {
@@ -94,13 +95,21 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
   });
 
   const batch = missing.slice(0, ENRICH_BATCH);
+  let rateLimitedThisBatch = false;
   for (const band of batch) {
+    if (rateLimitedThisBatch) break;
     let match;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         match = await findTopTrackForBand(band);
         break;
       } catch (e) {
+        if (e instanceof SpotifyRateLimitedError) {
+          // Stop trying further bands in this batch — they'd just deepen
+          // the rate limit. Don't upsert; next poll cycle will retry.
+          rateLimitedThisBatch = true;
+          break;
+        }
         if (attempt === 3) {
           console.error(`week enrich failed "${band}":`, e);
           break;
@@ -108,19 +117,23 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
         await sleep(600 * attempt);
       }
     }
-    // Always upsert, even on EMPTY — the checked_at stamp prevents the
-    // client poll from re-trying this band for the next hour.
-    const row = {
-      band_name: band,
-      spotify_track_id: match?.spotify_track_id ?? null,
-      spotify_url: match?.spotify_url ?? null,
-      preview_url: match?.preview_url ?? null,
-      artist_name: match?.artist_name ?? band,
-      top_track_ids: match?.top_track_ids ?? [],
-      checked_at: new Date().toISOString(),
-    };
-    await supabaseAdmin.from("band_tracks").upsert(row);
-    trackMap.set(band, row);
+    // Only upsert when we got a concrete answer from Spotify (success or
+    // a definite "no match"). Skipping on undefined leaves the band in
+    // `pending` so the next poll retries it.
+    if (match !== undefined) {
+      const row = {
+        band_name: band,
+        spotify_track_id: match.spotify_track_id,
+        spotify_url: match.spotify_url,
+        preview_url: match.preview_url,
+        artist_name: match.artist_name ?? band,
+        top_track_ids: match.top_track_ids,
+        checked_at: new Date().toISOString(),
+      };
+      await supabaseAdmin.from("band_tracks").upsert(row);
+      trackMap.set(band, { ...row, checked_at: row.checked_at });
+    }
+    await sleep(INTER_BAND_SLEEP_MS);
   }
 
   const { data: lastRun } = await supabaseAdmin
