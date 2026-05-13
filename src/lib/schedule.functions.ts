@@ -1,6 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runRefresh } from "@/lib/refresh.server";
+import { findTopTrackForBand } from "@/lib/spotify.server";
+
+type TrackRow = {
+  spotify_track_id: string | null;
+  spotify_url: string | null;
+  artist_name: string | null;
+  top_track_ids: string[];
+};
 
 export type WeekShow = {
   id: string;
@@ -11,21 +19,18 @@ export type WeekShow = {
   price: string | null;
   age: string | null;
   notes: string | null;
-  tracks: Record<
-    string,
-    {
-      spotify_track_id: string | null;
-      spotify_url: string | null;
-      artist_name: string | null;
-      top_track_ids: string[];
-    }
-  >;
+  tracks: Record<string, TrackRow>;
 };
 
 export type WeekData = {
   shows: WeekShow[];
   lastUpdated: string | null;
+  pending: string[]; // bands still needing enrichment — client polls until empty
 };
+
+const RECENT_ATTEMPT_MS = 60 * 60 * 1000;
+const ENRICH_BATCH = 4;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): Promise<WeekData> => {
   const today = new Date();
@@ -44,15 +49,25 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
     .order("venue", { ascending: true });
   if (error) throw error;
 
-  const bandSet = new Set<string>();
-  for (const s of shows ?? []) for (const b of s.bands ?? []) bandSet.add(b);
+  // Bands in render order — date asc, venue asc — so enrichment chases the
+  // top of the page first and the client sees buttons appear in reading order.
+  const orderedBands: string[] = [];
+  const seenBands = new Set<string>();
+  for (const s of shows ?? []) {
+    for (const b of s.bands ?? []) {
+      if (!seenBands.has(b)) {
+        seenBands.add(b);
+        orderedBands.push(b);
+      }
+    }
+  }
 
-  let trackMap = new Map<string, { spotify_track_id: string | null; spotify_url: string | null; artist_name: string | null; top_track_ids: string[] }>();
-  if (bandSet.size) {
+  let trackMap = new Map<string, TrackRow & { checked_at: string | null }>();
+  if (orderedBands.length) {
     const { data: tracks } = await supabaseAdmin
       .from("band_tracks")
-      .select("band_name, spotify_track_id, spotify_url, artist_name, top_track_ids")
-      .in("band_name", Array.from(bandSet));
+      .select("band_name, spotify_track_id, spotify_url, artist_name, top_track_ids, checked_at")
+      .in("band_name", orderedBands);
     trackMap = new Map(
       (tracks ?? []).map((t) => [
         t.band_name,
@@ -61,9 +76,51 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
           spotify_url: t.spotify_url,
           artist_name: t.artist_name,
           top_track_ids: t.top_track_ids ?? [],
+          checked_at: t.checked_at ?? null,
         },
       ]),
     );
+  }
+
+  // Pick bands that need a Spotify lookup. Skip recent attempts so the
+  // client poll doesn't hammer the same unfindable band every 1.5s.
+  const recentCutoff = Date.now() - RECENT_ATTEMPT_MS;
+  const missing = orderedBands.filter((band) => {
+    const row = trackMap.get(band);
+    if (!row) return true;
+    if (row.spotify_track_id || row.top_track_ids.length) return false;
+    if (row.checked_at && new Date(row.checked_at).getTime() > recentCutoff) return false;
+    return true;
+  });
+
+  const batch = missing.slice(0, ENRICH_BATCH);
+  for (const band of batch) {
+    let match;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        match = await findTopTrackForBand(band);
+        break;
+      } catch (e) {
+        if (attempt === 3) {
+          console.error(`week enrich failed "${band}":`, e);
+          break;
+        }
+        await sleep(600 * attempt);
+      }
+    }
+    // Always upsert, even on EMPTY — the checked_at stamp prevents the
+    // client poll from re-trying this band for the next hour.
+    const row = {
+      band_name: band,
+      spotify_track_id: match?.spotify_track_id ?? null,
+      spotify_url: match?.spotify_url ?? null,
+      preview_url: match?.preview_url ?? null,
+      artist_name: match?.artist_name ?? band,
+      top_track_ids: match?.top_track_ids ?? [],
+      checked_at: new Date().toISOString(),
+    };
+    await supabaseAdmin.from("band_tracks").upsert(row);
+    trackMap.set(band, row);
   }
 
   const { data: lastRun } = await supabaseAdmin
@@ -74,6 +131,7 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
     .limit(1)
     .maybeSingle();
 
+  const emptyTrack: TrackRow = { spotify_track_id: null, spotify_url: null, artist_name: null, top_track_ids: [] };
   return {
     shows: (shows ?? []).map((s) => ({
       id: s.id,
@@ -85,13 +143,24 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
       age: s.age,
       notes: s.notes,
       tracks: Object.fromEntries(
-        (s.bands ?? []).map((b: string) => [
-          b,
-          trackMap.get(b) ?? { spotify_track_id: null, spotify_url: null, artist_name: null, top_track_ids: [] },
-        ]),
+        (s.bands ?? []).map((b: string) => {
+          const t = trackMap.get(b);
+          return [
+            b,
+            t
+              ? {
+                  spotify_track_id: t.spotify_track_id,
+                  spotify_url: t.spotify_url,
+                  artist_name: t.artist_name,
+                  top_track_ids: t.top_track_ids,
+                }
+              : emptyTrack,
+          ];
+        }),
       ),
     })),
     lastUpdated: lastRun?.finished_at ?? null,
+    pending: missing.slice(batch.length),
   };
 });
 

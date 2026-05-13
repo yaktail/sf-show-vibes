@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getFestivals, getFestivalTracks, type TrackInfo } from "@/lib/festivals.functions";
 import { useSpotifyPlayer } from "@/components/spotify-player";
-import { Pause, Play, ExternalLink, ArrowLeft, MapPin, Calendar, Loader2 } from "lucide-react";
+import { Pause, Play, ExternalLink, ArrowLeft, MapPin, Calendar } from "lucide-react";
 
 export const Route = createFileRoute("/festivals")({
   component: FestivalsPage,
@@ -36,11 +36,9 @@ function fmtRange(a: string, b: string): string {
 function BandRow({
   band,
   track,
-  loading,
 }: {
   band: string;
   track: TrackInfo | undefined;
-  loading: boolean;
 }) {
   const { play, pause, resume, currentTrackId, isPlaying } = useSpotifyPlayer();
   const queue = track?.top_track_ids?.length
@@ -72,19 +70,12 @@ function BandRow({
         >
           {showPause ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
         </button>
-      ) : loading ? (
-        <span
-          title="Loading…"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-        >
-          <Loader2 className="h-4 w-4 animate-spin" />
-        </span>
       ) : (
         <a
           href={searchLink}
           target="_blank"
           rel="noopener noreferrer"
-          title="No preview — search Spotify"
+          title="Search Spotify"
           aria-label={`Search ${band} on Spotify`}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-muted-foreground transition hover:border-primary/60 hover:text-primary"
         >
@@ -125,9 +116,6 @@ function FestivalsPage() {
   });
 
   const tracks = trackData?.tracks ?? {};
-  const pending = new Set(trackData?.pending ?? []);
-  // Until first response, every band is "loading".
-  const allLoading = !trackData;
 
   return (
     <div className="min-h-screen">
@@ -167,12 +155,7 @@ function FestivalsPage() {
               </header>
               <div className="grid gap-2 sm:grid-cols-2">
                 {f.bands.map((b) => (
-                  <BandRow
-                    key={b}
-                    band={b}
-                    track={tracks[b]}
-                    loading={allLoading || pending.has(b)}
-                  />
+                  <BandRow key={b} band={b} track={tracks[b]} />
                 ))}
               </div>
             </article>

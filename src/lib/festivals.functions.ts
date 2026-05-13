@@ -108,6 +108,11 @@ export const getFestivals = createServerFn({ method: "GET" }).handler(
   async (): Promise<Festival[]> => upcomingFestivals(),
 );
 
+// Skip re-attempting a band whose last lookup ran inside this window — keeps
+// the client poll from re-trying the same unfindable band forever within a
+// single session. runRefresh's STALE_DAYS gate still retries on manual Refresh.
+const RECENT_ATTEMPT_MS = 60 * 60 * 1000;
+
 // SLOWER: return whatever tracks we have cached, and enrich a small batch
 // of missing bands on each call. Client polls until `pending` is empty.
 export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
@@ -117,15 +122,18 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
 
     const { data: existing } = await supabaseAdmin
       .from("band_tracks")
-      .select("band_name, spotify_track_id, spotify_url, top_track_ids, artist_name")
+      .select("band_name, spotify_track_id, spotify_url, top_track_ids, artist_name, checked_at")
       .in("band_name", allBands);
     const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
 
+    const recentCutoff = Date.now() - RECENT_ATTEMPT_MS;
     const missing = allBands.filter((band) => {
       const row = have.get(band);
-      // Retry rows without a playable track; failed lookups should not get
-      // stuck as permanently resolved.
-      return !row || (!row.spotify_track_id && !row.top_track_ids?.length);
+      if (!row) return true;
+      if (row.spotify_track_id || row.top_track_ids?.length) return false;
+      // Failed lookup we just made — don't loop on it this session.
+      if (row.checked_at && new Date(row.checked_at).getTime() > recentCutoff) return false;
+      return true;
     });
 
     // Enrich a small batch this call so the response stays snappy.
@@ -144,13 +152,19 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
           await sleep(600 * attempt);
         }
       }
-      if (!match?.spotify_track_id && !match?.top_track_ids?.length) continue;
-      await supabaseAdmin.from("band_tracks").upsert({
+      // Always upsert — even an empty result needs a checked_at so the poll
+      // loop stops asking about this band for the next hour.
+      const row = {
         band_name: band,
-        ...match,
+        spotify_track_id: match?.spotify_track_id ?? null,
+        spotify_url: match?.spotify_url ?? null,
+        preview_url: match?.preview_url ?? null,
+        artist_name: match?.artist_name ?? band,
+        top_track_ids: match?.top_track_ids ?? [],
         checked_at: new Date().toISOString(),
-      });
-      have.set(band, { band_name: band, ...match });
+      };
+      await supabaseAdmin.from("band_tracks").upsert(row);
+      have.set(band, row);
     }
 
     const tracks: Record<string, TrackInfo> = {};

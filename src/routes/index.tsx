@@ -203,6 +203,10 @@ function SchedulePage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["this-week"],
     queryFn: () => fetchWeek(),
+    // Poll until the backend reports no more bands need enrichment.
+    // Each call enriches 4 bands; runs in render order so the top of the
+    // page fills in first.
+    refetchInterval: (q) => (q.state.data?.pending?.length ? 1500 : false),
   });
 
   const refreshMut = useMutation({
