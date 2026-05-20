@@ -4,4 +4,10 @@
   "compatibility_date": "2025-09-24",
   "compatibility_flags": ["nodejs_compat"],
   "main": "src/server.ts",
+  // Hourly background enrichment. Page visits no longer call Spotify —
+  // the cron handler in src/server.ts re-scrapes foopee and enriches any
+  // missing band_tracks rows offline, well under any rate limit.
+  "triggers": {
+    "crons": ["0 * * * *"],
+  },
 }

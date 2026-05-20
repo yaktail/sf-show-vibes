@@ -281,11 +281,6 @@ function SchedulePage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["this-week"],
     queryFn: () => fetchWeek(),
-    // Poll until the backend reports no more bands need enrichment.
-    // Each call enriches a small batch in render order so the top of
-    // the page fills in first. 3s pacing keeps us under Spotify's
-    // client-credentials rate limit.
-    refetchInterval: (q) => (q.state.data?.pending?.length ? 3000 : false),
   });
 
   const refreshMut = useMutation({

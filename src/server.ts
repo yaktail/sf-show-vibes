@@ -76,6 +76,8 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   return brandedErrorResponse();
 }
 
+type CronCtx = { waitUntil: (p: Promise<unknown>) => void };
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
@@ -87,5 +89,14 @@ export default {
       console.error(error);
       return brandedErrorResponse();
     }
+  },
+
+  // Cloudflare Worker scheduled handler — fires on the cron schedule
+  // declared in wrangler.jsonc. Imported lazily so it doesn't pull
+  // supabase/foopee/spotify into the cold-start path for fetch handlers.
+  async scheduled(_event: unknown, env: unknown, ctx: CronCtx) {
+    hydrateProcessEnv(env);
+    const { runScheduledEnrichment } = await import("./lib/cron.server");
+    ctx.waitUntil(runScheduledEnrichment());
   },
 };

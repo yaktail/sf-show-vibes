@@ -2,6 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { findTopTrackForBand, SpotifyRateLimitedError } from "@/lib/spotify.server";
 
+const STALE_DAYS = 30;
+const ENRICH_SLEEP_MS = 1500;
+
 export type Festival = {
   slug: string;
   name: string;
@@ -89,7 +92,6 @@ export type TrackInfo = {
 
 export type FestivalsTracks = {
   tracks: Record<string, TrackInfo>;
-  pending: string[]; // band names still missing — client should poll again
 };
 
 const norm = (s: string) =>
@@ -108,73 +110,18 @@ export const getFestivals = createServerFn({ method: "GET" }).handler(
   async (): Promise<Festival[]> => upcomingFestivals(),
 );
 
-// Skip re-attempting a band whose last lookup ran inside this window — keeps
-// the client poll from re-trying the same unfindable band forever within a
-// single session. runRefresh's STALE_DAYS gate still retries on manual Refresh.
-const RECENT_ATTEMPT_MS = 60 * 60 * 1000;
-
-// SLOWER: return whatever tracks we have cached, and enrich a small batch
-// of missing bands on each call. Client polls until `pending` is empty.
+// Read-only: returns whatever tracks are cached. Enrichment happens
+// offline in the cron handler — see runFestivalEnrichment below.
 export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
   async (): Promise<FestivalsTracks> => {
     const allBands = Array.from(new Set(upcomingFestivals().flatMap((f) => f.bands)));
-    if (!allBands.length) return { tracks: {}, pending: [] };
+    if (!allBands.length) return { tracks: {} };
 
     const { data: existing } = await supabaseAdmin
       .from("band_tracks")
-      .select("band_name, spotify_track_id, spotify_url, top_track_ids, artist_name, checked_at")
+      .select("band_name, spotify_track_id, spotify_url, top_track_ids")
       .in("band_name", allBands);
     const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
-
-    const recentCutoff = Date.now() - RECENT_ATTEMPT_MS;
-    const missing = allBands.filter((band) => {
-      const row = have.get(band);
-      if (!row) return true;
-      if (row.spotify_track_id || row.top_track_ids?.length) return false;
-      // Failed lookup we just made — don't loop on it this session.
-      if (row.checked_at && new Date(row.checked_at).getTime() > recentCutoff) return false;
-      return true;
-    });
-
-    // Enrich a small batch this call so the response stays snappy.
-    const batch = missing.slice(0, 2);
-    let rateLimitedThisBatch = false;
-    for (const band of batch) {
-      if (rateLimitedThisBatch) break;
-      let match;
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          match = await findTopTrackForBand(band);
-          break;
-        } catch (e) {
-          if (e instanceof SpotifyRateLimitedError) {
-            rateLimitedThisBatch = true;
-            break;
-          }
-          if (attempt === 3) {
-            console.error(`festival enrich failed "${band}":`, e);
-            break;
-          }
-          await sleep(600 * attempt);
-        }
-      }
-      // Only upsert on a concrete answer. If undefined (rate limit or
-      // exhausted retries), leave the band in `pending` so we retry later.
-      if (match !== undefined) {
-        const row = {
-          band_name: band,
-          spotify_track_id: match.spotify_track_id,
-          spotify_url: match.spotify_url,
-          preview_url: match.preview_url,
-          artist_name: match.artist_name ?? band,
-          top_track_ids: match.top_track_ids,
-          checked_at: new Date().toISOString(),
-        };
-        await supabaseAdmin.from("band_tracks").upsert(row);
-        have.set(band, row);
-      }
-      await sleep(400);
-    }
 
     const tracks: Record<string, TrackInfo> = {};
     for (const band of allBands) {
@@ -185,7 +132,62 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
         top_track_ids: row?.top_track_ids ?? [],
       };
     }
-    const pending = missing.slice(batch.length);
-    return { tracks, pending };
+    return { tracks };
   },
 );
+
+// Background enrichment for festival bands. Called by the hourly cron in
+// src/server.ts. Mirrors runRefresh's contract: priority order, throttled,
+// aborts on rate-limit.
+export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
+  const allBands = Array.from(new Set(upcomingFestivals().flatMap((f) => f.bands)));
+  if (!allBands.length) return { enriched: 0 };
+
+  const { data: existing } = await supabaseAdmin
+    .from("band_tracks")
+    .select("band_name, spotify_track_id, top_track_ids, artist_name, checked_at")
+    .in("band_name", allBands);
+  const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
+  const staleCutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString();
+
+  const toEnrich = allBands.filter((b) => {
+    const row = have.get(b);
+    if (!row) return true;
+    if (!row.spotify_track_id) return true;
+    if (!row.top_track_ids?.length) return true;
+    if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
+    return row.checked_at < staleCutoff;
+  });
+
+  let enriched = 0;
+  let rateLimited = false;
+  for (const band of toEnrich) {
+    if (rateLimited) break;
+    let match;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        match = await findTopTrackForBand(band);
+        break;
+      } catch (e) {
+        if (e instanceof SpotifyRateLimitedError) {
+          rateLimited = true;
+          break;
+        }
+        if (attempt === 3) {
+          console.error(`festival enrich failed "${band}":`, e);
+          break;
+        }
+        await sleep(1500 * attempt);
+      }
+    }
+    if (!match) continue;
+    await supabaseAdmin.from("band_tracks").upsert({
+      band_name: band,
+      ...match,
+      checked_at: new Date().toISOString(),
+    });
+    enriched++;
+    await sleep(ENRICH_SLEEP_MS);
+  }
+  return { enriched };
+}
