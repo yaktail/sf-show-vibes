@@ -6,7 +6,7 @@ import { getThisWeek, triggerRefresh, type WeekShow } from "@/lib/schedule.funct
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Pause, Play, RefreshCw, Sparkles } from "lucide-react";
+import { ExternalLink, Pause, Play, RefreshCw, Sparkles, Ticket } from "lucide-react";
 import { useSpotifyPlayer } from "@/components/spotify-player";
 
 export const Route = createFileRoute("/")({
@@ -75,6 +75,66 @@ function priorityRank(venue: string): number {
 function isSfVenue(venue: string): boolean {
   // foopee tags SF venues with ", S.F." / ", S.f." / ", SF" suffix.
   return /,\s*s\.?\s*f\.?\s*$/i.test(venue) || /,\s*s\.?f\.?,/i.test(venue);
+}
+
+const EAST_BAY_CITIES = [
+  "oakland",
+  "berkeley",
+  "emeryville",
+  "alameda",
+  "richmond",
+  "el cerrito",
+  "san leandro",
+  "albany",
+  "hayward",
+];
+function isEastBayVenue(venue: string): boolean {
+  const lower = venue.toLowerCase();
+  return EAST_BAY_CITIES.some((c) =>
+    new RegExp(`,\\s*${c.replace(/\s+/g, "\\s+")}\\b`, "i").test(lower),
+  );
+}
+
+// Hardcoded URLs for venues we recognize. Keyed on venueKey (lowercased,
+// pre-comma chunk only). Unknown venues fall back to a Google search.
+const VENUE_URLS: Record<string, string> = {
+  "chapel": "https://www.thechapelsf.com",
+  "great american music hall": "https://gamh.com",
+  "cafe du nord": "https://cafedunord.com",
+  "independent": "https://www.theindependentsf.com",
+  "bottom of the hill": "https://www.bottomofthehill.com",
+  "masonic": "https://www.livenation.com/venue/KovZpZAEkkEA/the-masonic-events",
+  "fillmore": "https://www.thefillmore.com",
+  "warfield": "https://www.thewarfieldtheatre.com",
+  "regency ballroom": "https://www.theregencyballroom.com",
+  "bimbo's 365 club": "https://www.bimbos365club.com",
+  "castro theatre": "https://www.castrotheatre.com",
+  "knockout": "https://theknockoutsf.com",
+  "rickshaw stop": "https://rickshawstop.com",
+  "bottom of hill": "https://www.bottomofthehill.com",
+  "fox theater": "https://thefoxoakland.com",
+  "uc theatre": "https://www.theuctheatre.org",
+  "freight & salvage": "https://thefreight.org",
+  "freight and salvage": "https://thefreight.org",
+  "yoshi's": "https://yoshis.com",
+  "boom boom room": "https://www.boomboomroom.com",
+  "ivy room": "https://ivyroom.bar",
+  "uptown nightclub": "https://uptownnightclub.com",
+  "starline social club": "https://www.starlinesocialclub.com",
+  "stork club": "https://www.storkcluboakland.com",
+};
+
+function venueWebUrl(venue: string): string {
+  const key = venueKey(venue);
+  if (VENUE_URLS[key]) return VENUE_URLS[key];
+  return `https://www.google.com/search?q=${encodeURIComponent(fixVenue(venue))}`;
+}
+
+function ticketSearchUrl(show: WeekShow): string {
+  const headliner = show.bands[0] ?? "";
+  const venueName = fixVenue(show.venue).replace(/,.*$/, "").trim();
+  const q = `${headliner} ${venueName} ${show.show_date} tickets`;
+  return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 }
 
 function BandRow({
@@ -169,7 +229,16 @@ function ShowCard({ show }: { show: WeekShow }) {
       className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 transition hover:border-primary/40"
     >
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-lg font-semibold text-foreground">{fixVenue(show.venue)}</h3>
+        <h3 className="font-display text-lg font-semibold text-foreground">
+          <a
+            href={venueWebUrl(show.venue)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-primary hover:underline"
+          >
+            {fixVenue(show.venue)}
+          </a>
+        </h3>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {show.show_time && (
             <span className="rounded-full bg-muted/60 px-2 py-0.5">{show.show_time}</span>
@@ -182,6 +251,15 @@ function ShowCard({ show }: { show: WeekShow }) {
               {show.age}
             </Badge>
           )}
+          <a
+            href={ticketSearchUrl(show)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/40 px-2 py-0.5 text-foreground transition hover:border-primary hover:text-primary"
+          >
+            <Ticket className="h-3 w-3" />
+            Get tickets
+          </a>
         </div>
       </header>
       {show.notes && (
@@ -216,7 +294,7 @@ function SchedulePage() {
   });
 
   const [venueFilter, setVenueFilter] = useState<string>("all");
-  const [sfOnly, setSfOnly] = useState<boolean>(false);
+  const [region, setRegion] = useState<"all" | "sf" | "eastbay">("all");
 
   const venues = useMemo(() => {
     const set = new Set<string>();
@@ -227,7 +305,8 @@ function SchedulePage() {
   const grouped = useMemo(() => {
     const filtered = (data?.shows ?? []).filter((s) => {
       if (venueFilter !== "all" && s.venue !== venueFilter) return false;
-      if (sfOnly && !isSfVenue(s.venue)) return false;
+      if (region === "sf" && !isSfVenue(s.venue)) return false;
+      if (region === "eastbay" && !isEastBayVenue(s.venue)) return false;
       return true;
     });
     const map = new Map<string, WeekShow[]>();
@@ -245,7 +324,7 @@ function SchedulePage() {
       });
     }
     return Array.from(map.entries());
-  }, [data, venueFilter, sfOnly]);
+  }, [data, venueFilter, region]);
 
   const totalShows = grouped.reduce((n, [, s]) => n + s.length, 0);
 
@@ -308,15 +387,19 @@ function SchedulePage() {
           <span className="text-sm text-muted-foreground">
             <span className="font-semibold text-foreground">{totalShows}</span> shows
           </span>
-          <label className="ml-2 flex cursor-pointer items-center gap-2 rounded-full border border-border/60 bg-background/40 px-3 py-1.5 text-sm text-foreground transition hover:border-primary/60">
-            <input
-              type="checkbox"
-              checked={sfOnly}
-              onChange={(e) => setSfOnly(e.target.checked)}
-              className="h-4 w-4 cursor-pointer accent-primary"
-            />
-            SF shows only
+          <label className="ml-2 pl-2 text-sm font-medium text-foreground" htmlFor="region-filter">
+            Area
           </label>
+          <Select value={region} onValueChange={(v) => setRegion(v as "all" | "sf" | "eastbay")}>
+            <SelectTrigger id="region-filter" className="w-[180px] bg-background/40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Bay Area</SelectItem>
+              <SelectItem value="sf">SF shows only</SelectItem>
+              <SelectItem value="eastbay">East Bay shows only</SelectItem>
+            </SelectContent>
+          </Select>
           <Button
             onClick={() => refreshMut.mutate()}
             disabled={refreshMut.isPending}
