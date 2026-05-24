@@ -351,12 +351,22 @@ function SchedulePage() {
                 )}
               </p>
             </div>
-            <Link
-              to="/festivals"
-              className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
-            >
-              Festivals →
-            </Link>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <Link
+                to="/festivals"
+                className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
+              >
+                Festivals →
+              </Link>
+              <a
+                href="https://barfly.life"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
+              >
+                Let’s hit the bars →
+              </a>
+            </div>
           </div>
         </div>
       </header>
