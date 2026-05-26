@@ -406,11 +406,26 @@ function SchedulePage() {
               <SelectItem value="eastbay">East Bay shows only</SelectItem>
             </SelectContent>
           </Select>
+          <div className="ml-auto inline-flex overflow-hidden rounded-full border border-border bg-background/40 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={`px-3 py-1.5 transition ${viewMode === "cards" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("newsprint")}
+              className={`px-3 py-1.5 transition ${viewMode === "newsprint" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Newsprint
+            </button>
+          </div>
           <Button
             onClick={() => refreshMut.mutate()}
             disabled={refreshMut.isPending}
             size="sm"
-            className="ml-auto"
           >
             <RefreshCw className={`mr-2 h-4 w-4 ${refreshMut.isPending ? "animate-spin" : ""}`} />
             {refreshMut.isPending ? "Refreshing…" : "Refresh"}
