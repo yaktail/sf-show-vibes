@@ -460,11 +460,15 @@ function SchedulePage() {
                   {shows.length} {shows.length === 1 ? "show" : "shows"}
                 </span>
               </h2>
-              <div className="space-y-4">
-                {shows.map((s) => (
-                  <ShowCard key={s.id} show={s} />
-                ))}
-              </div>
+              {viewMode === "cards" ? (
+                <div className="space-y-4">
+                  {shows.map((s) => (
+                    <ShowCard key={s.id} show={s} />
+                  ))}
+                </div>
+              ) : (
+                <NewsprintTable shows={shows} />
+              )}
             </section>
           ))}
         </div>
