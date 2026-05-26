@@ -17,6 +17,25 @@ export type Festival = {
 // Curated festival list. Drop a festival here when its end date has passed.
 const FESTIVALS: Festival[] = [
   {
+    slug: "sf-oldtime-bluegrass",
+    name: "SF Old-Time & Bluegrass Festival",
+    startDate: "2026-06-06",
+    endDate: "2026-06-06",
+    location: "Salesforce Park, San Francisco, CA",
+    bands: [
+      "The BG Stringband",
+      "The Jimmy Touzel Bluegrass Explosion",
+      "Critical Grass",
+      "Bitchcraft",
+      "The Deep Thicket Dwellers",
+      "Spencer Krenz & Friends",
+      "Bluegrass Holiday",
+      "Rare Company",
+      "Significant Otter",
+      "The Rounder Circle",
+    ],
+  },
+  {
     slug: "redwood-mountain-faire",
     name: "Redwood Mountain Faire",
     startDate: "2026-05-30",
