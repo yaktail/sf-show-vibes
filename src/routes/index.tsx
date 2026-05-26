@@ -290,6 +290,7 @@ function SchedulePage() {
 
   const [venueFilter, setVenueFilter] = useState<string>("all");
   const [region, setRegion] = useState<"all" | "sf" | "eastbay">("all");
+  const [viewMode, setViewMode] = useState<"cards" | "newsprint">("cards");
 
   const venues = useMemo(() => {
     const set = new Set<string>();
