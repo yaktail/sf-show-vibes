@@ -274,6 +274,106 @@ function ShowCard({ show }: { show: WeekShow }) {
   );
 }
 
+function NewsprintRow({ show }: { show: WeekShow }) {
+  const { play, pause, resume, currentTrackId, isPlaying } = useSpotifyPlayer();
+  const headliner = show.bands[0] ?? "";
+  const track = show.tracks[headliner];
+  const queue =
+    track?.top_track_ids && track.top_track_ids.length
+      ? track.top_track_ids
+      : track?.spotify_track_id
+        ? [track.spotify_track_id]
+        : [];
+  const hasTrack = queue.length > 0;
+  const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
+  const showPause = isCurrent && isPlaying;
+
+  const onPlayClick = () => {
+    if (showPause) pause();
+    else if (isCurrent) resume();
+    else play(queue, headliner);
+  };
+
+  const support = show.bands.slice(1).join(", ");
+
+  return (
+    <tr className="border-b border-border/40 align-top hover:bg-card/60">
+      <td className="py-1 pr-2 w-7">
+        {hasTrack ? (
+          <button
+            type="button"
+            onClick={onPlayClick}
+            aria-label={showPause ? `Pause ${headliner}` : `Play ${headliner}`}
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 cursor-pointer"
+          >
+            {showPause ? <Pause className="h-3 w-3 fill-current" /> : <Play className="h-3 w-3 fill-current" />}
+          </button>
+        ) : (
+          <a
+            href={`https://open.spotify.com/search/${encodeURIComponent(headliner)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Search ${headliner} on Spotify`}
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-border/60 text-muted-foreground hover:text-primary"
+          >
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )}
+      </td>
+      <td className="py-1 pr-3 font-mono text-[11px] text-muted-foreground whitespace-nowrap">
+        {show.show_time ?? "—"}
+      </td>
+      <td className="py-1 pr-3 text-sm">
+        <span className="font-semibold text-foreground">{headliner}</span>
+        {support && (
+          <span className="text-muted-foreground"> · {support}</span>
+        )}
+        {show.notes && (
+          <span className="italic text-muted-foreground"> — {show.notes}</span>
+        )}
+      </td>
+      <td className="py-1 pr-3 text-sm text-muted-foreground whitespace-nowrap">
+        <a
+          href={venueWebUrl(show.venue)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-primary hover:underline"
+        >
+          {fixVenue(show.venue).replace(/,.*$/, "")}
+        </a>
+      </td>
+      <td className="py-1 pr-2 text-right font-mono text-[11px] text-muted-foreground whitespace-nowrap">
+        {show.price ?? ""}
+      </td>
+      <td className="py-1 text-right whitespace-nowrap">
+        <a
+          href={ticketSearchUrl(show)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+          aria-label="Get tickets"
+        >
+          <Ticket className="h-3 w-3" />
+        </a>
+      </td>
+    </tr>
+  );
+}
+
+function NewsprintTable({ shows }: { shows: WeekShow[] }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border/40">
+      <table className="w-full text-left">
+        <tbody>
+          {shows.map((s) => (
+            <NewsprintRow key={s.id} show={s} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function SchedulePage() {
   const fetchWeek = useServerFn(getThisWeek);
   const refreshFn = useServerFn(triggerRefresh);
