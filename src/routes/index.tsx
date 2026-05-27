@@ -324,7 +324,19 @@ function NewsprintRow({ show }: { show: WeekShow }) {
         {show.show_time ?? "—"}
       </td>
       <td className="py-1 pr-3 text-sm">
-        <span className="font-semibold text-foreground">{headliner}</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="font-semibold text-foreground">{headliner}</span>
+          <a
+            href={track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(headliner)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${headliner} on Spotify`}
+            className="text-muted-foreground hover:text-primary"
+            title="Open on Spotify"
+          >
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </span>
         {support && (
           <span className="text-muted-foreground"> · {support}</span>
         )}
