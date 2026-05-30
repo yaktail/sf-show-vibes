@@ -20,8 +20,10 @@ export type Database = {
           band_name: string
           checked_at: string
           preview_url: string | null
+          preview_urls: string[]
           spotify_track_id: string | null
           spotify_url: string | null
+          store_url: string | null
           top_track_ids: string[]
         }
         Insert: {
@@ -29,8 +31,10 @@ export type Database = {
           band_name: string
           checked_at?: string
           preview_url?: string | null
+          preview_urls?: string[]
           spotify_track_id?: string | null
           spotify_url?: string | null
+          store_url?: string | null
           top_track_ids?: string[]
         }
         Update: {
@@ -38,8 +42,10 @@ export type Database = {
           band_name?: string
           checked_at?: string
           preview_url?: string | null
+          preview_urls?: string[]
           spotify_track_id?: string | null
           spotify_url?: string | null
+          store_url?: string | null
           top_track_ids?: string[]
         }
         Relationships: []
