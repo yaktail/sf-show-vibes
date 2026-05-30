@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Live music shows happening in San Francisco this week, with a one-tap Spotify play for every band. Updated daily from foopee.com.",
+          "Live music shows happening in San Francisco this week, with a one-tap song preview for every band. Updated daily from foopee.com.",
       },
       { property: "og:title", content: "SF Live Music This Week" },
       {
@@ -147,14 +147,9 @@ function BandRow({
   isHeadliner?: boolean;
 }) {
   const { play, pause, resume, currentTrackId, isPlaying } = useSpotifyPlayer();
-  const link =
-    track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(band)}`;
-  const queue =
-    track?.top_track_ids && track.top_track_ids.length
-      ? track.top_track_ids
-      : track?.spotify_track_id
-        ? [track.spotify_track_id]
-        : [];
+  const searchLink = `https://music.apple.com/us/search?term=${encodeURIComponent(band)}`;
+  const link = track?.store_url ?? searchLink;
+  const queue = track?.preview_urls ?? [];
   const hasTrack = queue.length > 0;
   const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
@@ -165,7 +160,6 @@ function BandRow({
     else play(queue, band);
   };
 
-  const searchLink = `https://open.spotify.com/search/${encodeURIComponent(band)}`;
   return (
     <div className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm transition hover:border-primary/60 hover:bg-card/70">
       {hasTrack ? (
@@ -187,8 +181,8 @@ function BandRow({
           href={searchLink}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Search ${band} on Spotify`}
-          title="No preview — search Spotify"
+          aria-label={`Search ${band} on Apple Music`}
+          title="No preview — search Apple Music"
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-muted-foreground transition hover:border-primary/60 hover:text-primary"
         >
           <ExternalLink className="h-3.5 w-3.5" />
@@ -214,7 +208,7 @@ function BandRow({
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
-          aria-label="Open in Spotify"
+          aria-label="Open on Apple Music"
         >
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
@@ -278,12 +272,7 @@ function NewsprintRow({ show }: { show: WeekShow }) {
   const { play, pause, resume, currentTrackId, isPlaying } = useSpotifyPlayer();
   const headliner = show.bands[0] ?? "";
   const track = show.tracks[headliner];
-  const queue =
-    track?.top_track_ids && track.top_track_ids.length
-      ? track.top_track_ids
-      : track?.spotify_track_id
-        ? [track.spotify_track_id]
-        : [];
+  const queue = track?.preview_urls ?? [];
   const hasTrack = queue.length > 0;
   const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
@@ -310,10 +299,10 @@ function NewsprintRow({ show }: { show: WeekShow }) {
           </button>
         ) : (
           <a
-            href={`https://open.spotify.com/search/${encodeURIComponent(headliner)}`}
+            href={`https://music.apple.com/us/search?term=${encodeURIComponent(headliner)}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Search ${headliner} on Spotify`}
+            aria-label={`Search ${headliner} on Apple Music`}
             className="flex h-6 w-6 items-center justify-center rounded-full border border-border/60 text-muted-foreground hover:text-primary"
           >
             <ExternalLink className="h-3 w-3" />
@@ -327,12 +316,12 @@ function NewsprintRow({ show }: { show: WeekShow }) {
         <span className="inline-flex items-center gap-1.5">
           <span className="font-semibold text-foreground">{headliner}</span>
           <a
-            href={track?.spotify_url ?? `https://open.spotify.com/search/${encodeURIComponent(headliner)}`}
+            href={track?.store_url ?? `https://music.apple.com/us/search?term=${encodeURIComponent(headliner)}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open ${headliner} on Spotify`}
+            aria-label={`Open ${headliner} on Apple Music`}
             className="text-muted-foreground hover:text-primary"
-            title="Open on Spotify"
+            title="Open on Apple Music"
           >
             <ExternalLink className="h-3 w-3" />
           </a>
@@ -586,7 +575,7 @@ function SchedulePage() {
         </div>
 
         <footer className="mt-16 border-t border-border/40 pt-6 text-center text-xs text-muted-foreground">
-          Built with love · Data from foopee.com · Previews via Spotify
+          Built with love · Data from foopee.com · Previews via Apple Music
         </footer>
       </main>
     </div>

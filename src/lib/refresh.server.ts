@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { scrapeCurrentWeek } from "@/lib/foopee.server";
-import { findTopTrackForBand, SpotifyRateLimitedError } from "@/lib/spotify.server";
+import { findPreviewsForBand, ITunesRateLimitedError } from "@/lib/itunes.server";
 
 const STALE_DAYS = 30;
 
@@ -69,7 +69,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
     if (uniqueBands.length) {
       const { data: existing } = await supabaseAdmin
         .from("band_tracks")
-        .select("band_name, checked_at, spotify_track_id, top_track_ids, artist_name")
+        .select("band_name, checked_at, preview_urls, artist_name")
         .in("band_name", uniqueBands);
       const existingMap = new Map(
         (existing ?? []).map((b) => [b.band_name, b]),
@@ -77,9 +77,8 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
       const toEnrich = uniqueBands.filter((b) => {
         const row = existingMap.get(b);
         if (!row) return true;
-        if (!row.spotify_track_id) return true; // retry misses
-        if (!row.top_track_ids || row.top_track_ids.length === 0) return true; // backfill
-        // Re-enrich rows where the saved Spotify artist isn't actually this band.
+        if (!row.preview_urls || row.preview_urls.length === 0) return true; // retry misses / backfill
+        // Re-enrich rows where the saved artist isn't actually this band.
         if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
         return row.checked_at < staleCutoff;
       });
@@ -90,12 +89,11 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         let attempts = 0;
         while (attempts < 3) {
           try {
-            match = await findTopTrackForBand(band);
+            match = await findPreviewsForBand(band);
             break;
           } catch (e) {
-            if (e instanceof SpotifyRateLimitedError) {
-              // Stop the entire enrichment loop — the page-poll path
-              // will pick up where we left off once the rate limit clears.
+            if (e instanceof ITunesRateLimitedError) {
+              // Stop the whole loop — next run resumes where we left off.
               rateLimited = true;
               break;
             }
@@ -111,11 +109,13 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         if (!match) continue;
         await supabaseAdmin.from("band_tracks").upsert({
           band_name: band,
-          ...match,
+          artist_name: match.artist_name,
+          store_url: match.store_url,
+          preview_urls: match.preview_urls,
           checked_at: new Date().toISOString(),
         });
         enriched++;
-        // Gentle pacing so Spotify doesn't 429 us mid-batch.
+        // Gentle pacing — iTunes tolerates ~20 req/min per IP before 403s.
         await new Promise((r) => setTimeout(r, 1500));
       }
     }

@@ -13,7 +13,7 @@ export const Route = createFileRoute("/festivals")({
       {
         name: "description",
         content:
-          "Upcoming California music festivals with dates, locations, and band previews on Spotify.",
+          "Upcoming California music festivals with dates, locations, and band song previews.",
       },
     ],
   }),
@@ -41,16 +41,12 @@ function BandRow({
   track: TrackInfo | undefined;
 }) {
   const { play, pause, resume, currentTrackId, isPlaying } = useSpotifyPlayer();
-  const queue = track?.top_track_ids?.length
-    ? track.top_track_ids
-    : track?.spotify_track_id
-      ? [track.spotify_track_id]
-      : [];
+  const queue = track?.preview_urls ?? [];
   const hasTrack = queue.length > 0;
   const isCurrent = hasTrack && queue.includes(currentTrackId ?? "");
   const showPause = isCurrent && isPlaying;
-  const searchLink = `https://open.spotify.com/search/${encodeURIComponent(band)}`;
-  const link = track?.spotify_url ?? searchLink;
+  const searchLink = `https://music.apple.com/us/search?term=${encodeURIComponent(band)}`;
+  const link = track?.store_url ?? searchLink;
 
   const onPlayClick = () => {
     if (showPause) pause();
@@ -75,8 +71,8 @@ function BandRow({
           href={searchLink}
           target="_blank"
           rel="noopener noreferrer"
-          title="Search Spotify"
-          aria-label={`Search ${band} on Spotify`}
+          title="Search Apple Music"
+          aria-label={`Search ${band} on Apple Music`}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-muted-foreground transition hover:border-primary/60 hover:text-primary"
         >
           <ExternalLink className="h-3.5 w-3.5" />
@@ -91,7 +87,7 @@ function BandRow({
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
-          aria-label="Open in Spotify"
+          aria-label="Open on Apple Music"
         >
           <ExternalLink className="h-3.5 w-3.5" />
         </a>

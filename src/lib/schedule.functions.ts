@@ -3,10 +3,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runRefresh } from "@/lib/refresh.server";
 
 type TrackRow = {
-  spotify_track_id: string | null;
-  spotify_url: string | null;
   artist_name: string | null;
-  top_track_ids: string[];
+  store_url: string | null;
+  preview_urls: string[];
 };
 
 export type WeekShow = {
@@ -27,14 +26,14 @@ export type WeekData = {
 };
 
 const EMPTY_TRACK: TrackRow = {
-  spotify_track_id: null,
-  spotify_url: null,
   artist_name: null,
-  top_track_ids: [],
+  store_url: null,
+  preview_urls: [],
 };
 
-// Read-only. Spotify enrichment runs offline in the cron handler
-// (src/lib/cron.server.ts) so page visits never call the API.
+// Read-only. iTunes enrichment runs offline in the cron handler
+// (src/lib/cron.server.ts) so page visits never call any API — the browser
+// only ever plays already-cached static preview files.
 export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): Promise<WeekData> => {
   const today = new Date();
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -59,16 +58,15 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
   if (bandSet.size) {
     const { data: tracks } = await supabaseAdmin
       .from("band_tracks")
-      .select("band_name, spotify_track_id, spotify_url, artist_name, top_track_ids")
+      .select("band_name, artist_name, store_url, preview_urls")
       .in("band_name", Array.from(bandSet));
     trackMap = new Map(
       (tracks ?? []).map((t) => [
         t.band_name,
         {
-          spotify_track_id: t.spotify_track_id,
-          spotify_url: t.spotify_url,
           artist_name: t.artist_name,
-          top_track_ids: t.top_track_ids ?? [],
+          store_url: t.store_url,
+          preview_urls: t.preview_urls ?? [],
         },
       ]),
     );

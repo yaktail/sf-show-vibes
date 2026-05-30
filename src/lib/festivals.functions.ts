@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { findTopTrackForBand, SpotifyRateLimitedError } from "@/lib/spotify.server";
+import { findPreviewsForBand, ITunesRateLimitedError } from "@/lib/itunes.server";
 
 const STALE_DAYS = 30;
 const ENRICH_SLEEP_MS = 1500;
@@ -104,9 +104,8 @@ const FESTIVALS: Festival[] = [
 ];
 
 export type TrackInfo = {
-  spotify_track_id: string | null;
-  spotify_url: string | null;
-  top_track_ids: string[];
+  store_url: string | null;
+  preview_urls: string[];
 };
 
 export type FestivalsTracks = {
@@ -138,7 +137,7 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
 
     const { data: existing } = await supabaseAdmin
       .from("band_tracks")
-      .select("band_name, spotify_track_id, spotify_url, top_track_ids")
+      .select("band_name, store_url, preview_urls")
       .in("band_name", allBands);
     const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
 
@@ -146,9 +145,8 @@ export const getFestivalTracks = createServerFn({ method: "GET" }).handler(
     for (const band of allBands) {
       const row = have.get(band);
       tracks[band] = {
-        spotify_track_id: row?.spotify_track_id ?? null,
-        spotify_url: row?.spotify_url ?? null,
-        top_track_ids: row?.top_track_ids ?? [],
+        store_url: row?.store_url ?? null,
+        preview_urls: row?.preview_urls ?? [],
       };
     }
     return { tracks };
@@ -164,7 +162,7 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
 
   const { data: existing } = await supabaseAdmin
     .from("band_tracks")
-    .select("band_name, spotify_track_id, top_track_ids, artist_name, checked_at")
+    .select("band_name, preview_urls, artist_name, checked_at")
     .in("band_name", allBands);
   const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
   const staleCutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString();
@@ -172,8 +170,7 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
   const toEnrich = allBands.filter((b) => {
     const row = have.get(b);
     if (!row) return true;
-    if (!row.spotify_track_id) return true;
-    if (!row.top_track_ids?.length) return true;
+    if (!row.preview_urls?.length) return true;
     if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
     return row.checked_at < staleCutoff;
   });
@@ -185,10 +182,10 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
     let match;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        match = await findTopTrackForBand(band);
+        match = await findPreviewsForBand(band);
         break;
       } catch (e) {
-        if (e instanceof SpotifyRateLimitedError) {
+        if (e instanceof ITunesRateLimitedError) {
           rateLimited = true;
           break;
         }
@@ -202,7 +199,9 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
     if (!match) continue;
     await supabaseAdmin.from("band_tracks").upsert({
       band_name: band,
-      ...match,
+      artist_name: match.artist_name,
+      store_url: match.store_url,
+      preview_urls: match.preview_urls,
       checked_at: new Date().toISOString(),
     });
     enriched++;

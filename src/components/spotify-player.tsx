@@ -1,3 +1,10 @@
+// Audio player backed by direct iTunes preview files (.m4a on Apple's CDN).
+//
+// Playback touches no API: each band's preview URLs are resolved + cached at
+// cron time, so clicking play just points a single <audio> element at a static
+// file. No SDK, no iframe, no Spotify/Apple account required. The export names
+// are kept (SpotifyPlayerProvider / useSpotifyPlayer) so the rest of the app is
+// unchanged; "trackId" in the context is now simply the current preview URL.
 import {
   createContext,
   useCallback,
@@ -8,38 +15,21 @@ import {
 } from "react";
 import { Music, SkipForward } from "lucide-react";
 
-type SpotifyController = {
-  loadUri: (uri: string) => void;
-  play: () => void;
-  pause: () => void;
-  resume: () => void;
-  destroy: () => void;
-  addListener: (event: string, cb: (e: any) => void) => void;
-};
-
 type Ctx = {
-  play: (trackIds: string[], label: string) => void;
+  // urls: ordered preview URLs for this band; label: band name for the bar
+  play: (urls: string[], label: string) => void;
   pause: () => void;
   resume: () => void;
   next: () => void;
-  currentTrackId: string | null;
+  currentTrackId: string | null; // current preview URL
   isPlaying: boolean;
   hasNext: boolean;
 };
 
 const SpotifyPlayerCtx = createContext<Ctx | null>(null);
 
-declare global {
-  interface Window {
-    onSpotifyIframeApiReady?: (api: any) => void;
-    __spotifyApi?: any;
-  }
-}
-
 export function SpotifyPlayerProvider({ children }: { children: React.ReactNode }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const controllerRef = useRef<SpotifyController | null>(null);
-  const apiReadyRef = useRef<Promise<any> | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const queueRef = useRef<string[]>([]);
   const indexRef = useRef<number>(0);
   const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
@@ -47,93 +37,67 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasNext, setHasNext] = useState(false);
 
-  // Load the Spotify iFrame API once.
-  useEffect(() => {
-    if (apiReadyRef.current) return;
-    apiReadyRef.current = new Promise<any>((resolve) => {
-      if (window.__spotifyApi) {
-        resolve(window.__spotifyApi);
-        return;
-      }
-      window.onSpotifyIframeApiReady = (api: any) => {
-        window.__spotifyApi = api;
-        resolve(api);
-      };
-      const existing = document.querySelector<HTMLScriptElement>(
-        'script[src="https://open.spotify.com/embed/iframe-api/v1"]',
-      );
-      if (!existing) {
-        const s = document.createElement("script");
-        s.src = "https://open.spotify.com/embed/iframe-api/v1";
-        s.async = true;
-        document.body.appendChild(s);
-      }
-    });
-  }, []);
-
-  const playTrackAt = useCallback(async (i: number) => {
-    const id = queueRef.current[i];
-    if (!id) return;
+  const playAt = useCallback((i: number) => {
+    const url = queueRef.current[i];
+    const audio = audioRef.current;
+    if (!url || !audio) return;
     indexRef.current = i;
-    setCurrentTrackId(id);
+    setCurrentTrackId(url);
     setHasNext(i < queueRef.current.length - 1);
-    // Optimistically reflect the new track immediately — don't carry over the
-    // previous track's isPlaying state while the iframe is loading.
-    setIsPlaying(true);
-    const api = await apiReadyRef.current;
-    if (!api || !containerRef.current) return;
-    const uri = `spotify:track:${id}`;
-
-    if (controllerRef.current) {
-      controllerRef.current.loadUri(uri);
-      // loadUri auto-plays the new track; no extra play() needed.
-      return;
-    }
-
-    const el = document.createElement("div");
-    containerRef.current.appendChild(el);
-    api.createController(el, { uri, width: "100%", height: 80 }, (c: SpotifyController) => {
-      controllerRef.current = c;
-      c.addListener("playback_update", (e: any) => {
-        const data = e?.data ?? e;
-        if (typeof data?.isPaused === "boolean") setIsPlaying(!data.isPaused);
-      });
-      // Wait for the iframe to signal it's ready before calling play().
-      // Calling play() in the create callback is a documented cause of
-      // silently-failing first playback.
-      c.addListener("ready", () => c.play());
-    });
-  }, []);
-
-  const pause = useCallback(() => {
-    controllerRef.current?.pause();
-    setIsPlaying(false);
-  }, []);
-
-  const resume = useCallback(() => {
-    if (!controllerRef.current) return;
-    controllerRef.current.resume();
-    setIsPlaying(true);
+    audio.src = url;
+    // Always initiated by a click, so autoplay policies allow this.
+    void audio.play().catch(() => setIsPlaying(false));
   }, []);
 
   const play = useCallback(
-    (trackIds: string[], label: string) => {
-      if (!trackIds.length) return;
-      queueRef.current = trackIds;
+    (urls: string[], label: string) => {
+      if (!urls.length) return;
+      queueRef.current = urls;
       setCurrentLabel(label);
-      void playTrackAt(0);
+      playAt(0);
     },
-    [playTrackAt],
+    [playAt],
   );
+
+  const pause = useCallback(() => {
+    audioRef.current?.pause();
+  }, []);
+
+  const resume = useCallback(() => {
+    void audioRef.current?.play().catch(() => setIsPlaying(false));
+  }, []);
 
   const next = useCallback(() => {
     const i = indexRef.current + 1;
     if (i >= queueRef.current.length) return;
-    void playTrackAt(i);
-  }, [playTrackAt]);
+    playAt(i);
+  }, [playAt]);
+
+  // Keep isPlaying in sync with the element, and auto-advance at end of track.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    const onEnded = () => {
+      const i = indexRef.current + 1;
+      if (i < queueRef.current.length) playAt(i);
+      else setIsPlaying(false);
+    };
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("ended", onEnded);
+    return () => {
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("ended", onEnded);
+    };
+  }, [playAt]);
 
   return (
-    <SpotifyPlayerCtx.Provider value={{ play, pause, resume, next, currentTrackId, isPlaying, hasNext }}>
+    <SpotifyPlayerCtx.Provider
+      value={{ play, pause, resume, next, currentTrackId, isPlaying, hasNext }}
+    >
       {children}
       <div
         className={`fixed inset-x-0 bottom-0 z-50 transition-transform duration-300 ${
@@ -158,7 +122,10 @@ export function SpotifyPlayerProvider({ children }: { children: React.ReactNode 
                 </button>
               </div>
             )}
-            <div ref={containerRef} className="min-h-[80px] [&>*]:rounded-md" />
+            <audio ref={audioRef} controls className="w-full" preload="none" />
+            <div className="px-2 pt-1 text-right text-[10px] text-muted-foreground">
+              Previews via Apple Music
+            </div>
           </div>
         </div>
       </div>
