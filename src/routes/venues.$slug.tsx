@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink, MapPin, Users, Ticket, Calendar } from "lucide-react";
-import { getVenueBySlug, venueFaqs, type Venue } from "@/lib/venues";
+import { getVenueBySlug, venueFaqs, venueImage, type Venue } from "@/lib/venues";
 import {
   getVenueShows,
   getDirectoryVenue,
@@ -52,17 +52,23 @@ export const Route = createFileRoute("/venues/$slug")({
       const v = loaderData.venue;
       const title = `${v.name} — Seating, ADA Access, Set Times & Tickets | SF Venue Guide`;
       const description = `${v.name} in ${v.neighborhood}, ${v.city}: wheelchair/ADA access, seating vs. standing, all-ages policy, when headliners go on, box office hours, parking, and more.`;
-      return {
-        meta: [
-          { title },
-          { name: "description", content: description },
-          { property: "og:title", content: `${v.name} — SF Venue Guide` },
-          { property: "og:description", content: description },
-          { property: "og:url", content: `${SITE_URL}/venues/${v.slug}` },
-          { property: "og:type", content: "website" },
-        ],
-        links: [{ rel: "canonical", href: `${SITE_URL}/venues/${v.slug}` }],
-      };
+      const img = venueImage(v.slug);
+      const meta = [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: `${v.name} — SF Venue Guide` },
+        { property: "og:description", content: description },
+        { property: "og:url", content: `${SITE_URL}/venues/${v.slug}` },
+        { property: "og:type", content: "website" },
+      ];
+      if (img) {
+        meta.push(
+          { property: "og:image", content: `${SITE_URL}${img.src}` },
+          { name: "twitter:card", content: "summary_large_image" },
+          { name: "twitter:image", content: `${SITE_URL}${img.src}` },
+        );
+      }
+      return { meta, links: [{ rel: "canonical", href: `${SITE_URL}/venues/${v.slug}` }] };
     }
     const b = loaderData.basic;
     const title = `${b.name} — Upcoming Shows & Tickets | ${REGION_LABEL[b.region]} Venue`;
@@ -276,6 +282,7 @@ function BasicVenue({ basic, shows }: { basic: DirectoryVenue; shows: VenueShow[
 
 function CuratedVenue({ venue, shows }: { venue: Venue; shows: VenueShow[] }) {
   const faqs = venueFaqs(venue);
+  const img = venueImage(venue.slug);
 
   return (
     <div className="min-h-screen">
@@ -283,6 +290,26 @@ function CuratedVenue({ venue, shows }: { venue: Venue; shows: VenueShow[] }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(curatedJsonLd(venue)) }}
       />
+
+      {img && (
+        <div className="relative h-44 w-full overflow-hidden border-b border-border sm:h-64">
+          <img
+            src={img.src}
+            alt={`${venue.name}, ${venue.neighborhood}`}
+            className="h-full w-full object-cover"
+            width={1280}
+          />
+          <a
+            href={img.source}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="absolute bottom-0 right-0 bg-black/45 px-1.5 py-0.5 text-[10px] text-white/80 backdrop-blur-sm hover:text-white"
+            title="Photo source on Wikimedia Commons"
+          >
+            Photo: {img.credit} · {img.license}
+          </a>
+        </div>
+      )}
 
       <header className="border-b border-border">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">

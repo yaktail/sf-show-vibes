@@ -748,6 +748,93 @@ export function getVenueBySlug(slug: string): Venue | undefined {
   return BY_SLUG.get(slug);
 }
 
+export type VenueImage = { src: string; credit: string; license: string; source: string };
+
+// Freely-licensed venue photos from Wikimedia Commons, self-hosted in
+// /public/venues. CC licenses require showing the author credit + license,
+// which the venue page renders next to the image.
+const VENUE_IMAGES: Record<string, VenueImage> = {
+  "the-fillmore": {
+    src: "/venues/the-fillmore.jpg",
+    credit: "total13 (Flickr)",
+    license: "CC BY 2.0",
+    source: "https://commons.wikimedia.org/wiki/File:The_Fillmore.jpg",
+  },
+  "the-warfield": {
+    src: "/venues/the-warfield.jpg",
+    credit: "Andreas Praefcke",
+    license: "CC BY 3.0",
+    source: "https://commons.wikimedia.org/wiki/File:San_Francisco_Warfield.jpg",
+  },
+  "fox-theater-oakland": {
+    src: "/venues/fox-theater-oakland.jpg",
+    credit: "Sanfranman59",
+    license: "CC BY-SA 3.0",
+    source: "https://commons.wikimedia.org/wiki/File:Fox_Oakland_Theatre_(Oakland,_CA).JPG",
+  },
+  "great-american-music-hall": {
+    src: "/venues/great-american-music-hall.jpg",
+    credit: "JCruzTheTruth",
+    license: "CC BY-SA 4.0",
+    source:
+      "https://commons.wikimedia.org/wiki/File:The_Great_American_Music_Hall,_exterior,_San_Francisco_(September_2012).jpg",
+  },
+  "bimbos-365-club": {
+    src: "/venues/bimbos-365-club.jpg",
+    credit: "Bimbos365club",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Bimbo%27s_Marquee.jpg",
+  },
+  "the-masonic": {
+    src: "/venues/the-masonic.jpg",
+    credit: "Fred Hsu",
+    license: "CC BY-SA 3.0",
+    source:
+      "https://commons.wikimedia.org/wiki/File:Masonic_Memorial_Temple_at_Nob_Hill_San_Francisco.jpg",
+  },
+  "the-regency-ballroom": {
+    src: "/venues/the-regency-ballroom.jpg",
+    credit: "HaeB",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Regency_Center,_San_Francisco_(May_2020).jpg",
+  },
+  "the-uc-theatre": {
+    src: "/venues/the-uc-theatre.jpg",
+    credit: "Doug Orleans",
+    license: "CC BY-SA 2.0",
+    source:
+      "https://commons.wikimedia.org/wiki/File:Empty_Places_I_Used_To_Frequent-_UC_Theatre_(5594336210).jpg",
+  },
+  "freight-and-salvage": {
+    src: "/venues/freight-and-salvage.jpg",
+    credit: "Noah Salzman",
+    license: "CC BY-SA 3.0",
+    source: "https://commons.wikimedia.org/wiki/File:Freight_and_Salvage_2.jpg",
+  },
+  "yoshis": {
+    src: "/venues/yoshis.jpg",
+    credit: "Dreamyshade",
+    license: "CC BY 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Yoshi%27s_Jazz_Club_Oakland.jpg",
+  },
+  "bottom-of-the-hill": {
+    src: "/venues/bottom-of-the-hill.jpg",
+    credit: "Brett L.",
+    license: "CC BY-SA 2.0",
+    source: "https://commons.wikimedia.org/wiki/File:Bottom_of_the_hill.jpg",
+  },
+  "cafe-du-nord": {
+    src: "/venues/cafe-du-nord.jpg",
+    credit: "Ritwik Dey",
+    license: "CC BY 2.0",
+    source: "https://commons.wikimedia.org/wiki/File:Swedish_American_Hall,_San_Francisco.jpg",
+  },
+};
+
+export function venueImage(slug: string): VenueImage | undefined {
+  return VENUE_IMAGES[slug];
+}
+
 // Map a normalized venue string (venueKey) -> venue page slug, for linking
 // shows to their venue page.
 const SLUG_BY_MATCH_KEY = new Map<string, string>();
