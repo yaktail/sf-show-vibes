@@ -2,29 +2,44 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { getThisWeek, triggerRefresh, type WeekShow } from "@/lib/schedule.functions";
+import { getThisWeek, triggerRefresh, type WeekData, type WeekShow } from "@/lib/schedule.functions";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Pause, Play, RefreshCw, Sparkles, Ticket } from "lucide-react";
 import { useSpotifyPlayer } from "@/components/spotify-player";
+import { SITE_URL } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   component: SchedulePage,
+  // SSR the week's shows so the initial HTML is fully crawlable (not an empty
+  // client-rendered shell). The component seeds React Query with this data.
+  // Degrade gracefully: if the DB call fails, still render the shell (200, not
+  // a 500 error page) and let the client query retry/surface the error.
+  loader: async (): Promise<WeekData> => {
+    try {
+      return await getThisWeek();
+    } catch (err) {
+      console.error("home loader failed, rendering empty shell:", err);
+      return { shows: [], lastUpdated: null };
+    }
+  },
   head: () => ({
     meta: [
-      { title: "SF Live Music This Week" },
+      { title: "SF Live Music This Week — Preview Every Band" },
       {
         name: "description",
         content:
-          "Live music shows happening in San Francisco this week, with a one-tap song preview for every band. Updated daily from foopee.com.",
+          "Live music shows happening in San Francisco and the Bay Area this week, with a one-tap song preview for every band. Updated daily from foopee.com.",
       },
-      { property: "og:title", content: "SF Live Music This Week" },
+      { property: "og:title", content: "SF Live Music This Week — Preview Every Band" },
       {
         property: "og:description",
         content: "Every show in SF this week with a song to preview. Updated daily.",
       },
+      { property: "og:url", content: `${SITE_URL}/` },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
 });
 
@@ -135,6 +150,55 @@ function ticketSearchUrl(show: WeekShow): string {
   const venueName = fixVenue(show.venue).replace(/,.*$/, "").trim();
   const q = `${headliner} ${venueName} ${show.show_date} tickets`;
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+}
+
+// Pull the city out of a foopee venue string ("Fox Theater, Oakland" -> Oakland).
+// SF venues are tagged ", S.F." which we normalize to "San Francisco".
+function venueLocality(venue: string): string {
+  if (isSfVenue(venue)) return "San Francisco";
+  const m = venue.match(/,\s*([^,]+?)\s*$/);
+  const city = m?.[1]?.trim();
+  if (city && !/^s\.?\s*f\.?$/i.test(city)) return city;
+  return "San Francisco";
+}
+
+// schema.org MusicEvent markup for each show, rendered as JSON-LD in the SSR'd
+// HTML. Makes the page eligible for Google event rich results. Date-only
+// startDate avoids publishing wrong times from foopee's free-text time field;
+// we can enrich with exact set times once venue data lands (step 2).
+function eventsJsonLd(shows: WeekShow[]) {
+  return shows.map((s) => {
+    const venueName = fixVenue(s.venue).replace(/,.*$/, "").trim();
+    const headliner = s.bands[0] ?? venueName;
+    const event: Record<string, unknown> = {
+      "@context": "https://schema.org",
+      "@type": "MusicEvent",
+      name: `${headliner} at ${venueName}`,
+      startDate: s.show_date,
+      eventStatus: "https://schema.org/EventScheduled",
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      location: {
+        "@type": "MusicVenue",
+        name: venueName,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: venueLocality(s.venue),
+          addressRegion: "CA",
+          addressCountry: "US",
+        },
+      },
+      performer: s.bands.map((b) => ({ "@type": "MusicGroup", name: b })),
+      url: `${SITE_URL}/`,
+    };
+    if (s.bands.length) {
+      event.offers = {
+        "@type": "Offer",
+        url: ticketSearchUrl(s),
+        availability: "https://schema.org/InStock",
+      };
+    }
+    return event;
+  });
 }
 
 function BandRow({
@@ -376,12 +440,14 @@ function NewsprintTable({ shows }: { shows: WeekShow[] }) {
 }
 
 function SchedulePage() {
+  const initialData = Route.useLoaderData();
   const fetchWeek = useServerFn(getThisWeek);
   const refreshFn = useServerFn(triggerRefresh);
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ["this-week"],
     queryFn: () => fetchWeek(),
+    initialData,
   });
 
   const refreshMut = useMutation({
@@ -427,6 +493,12 @@ function SchedulePage() {
 
   return (
     <div className="min-h-screen">
+      {data?.shows?.length ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventsJsonLd(data.shows)) }}
+        />
+      ) : null}
       <header className="border-b border-border">
         <div className="relative mx-auto max-w-5xl px-4 py-6 sm:py-8">
           <div className="flex items-start justify-between gap-3">

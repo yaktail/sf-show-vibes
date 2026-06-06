@@ -1,23 +1,58 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { getFestivals, getFestivalTracks, type TrackInfo } from "@/lib/festivals.functions";
+import { getFestivals, getFestivalTracks, type Festival, type TrackInfo } from "@/lib/festivals.functions";
 import { useSpotifyPlayer } from "@/components/spotify-player";
 import { Pause, Play, ExternalLink, ArrowLeft, MapPin, Calendar } from "lucide-react";
+import { SITE_URL } from "@/lib/seo";
 
 export const Route = createFileRoute("/festivals")({
   component: FestivalsPage,
+  // SSR the festival list so the lineup is in the crawlable HTML. Degrade
+  // gracefully so a failure renders the shell rather than a 500 error page.
+  loader: async (): Promise<Festival[]> => {
+    try {
+      return await getFestivals();
+    } catch (err) {
+      console.error("festivals loader failed, rendering empty shell:", err);
+      return [];
+    }
+  },
   head: () => ({
     meta: [
-      { title: "California Music Festivals 2026 - Upcoming Lineup" },
+      { title: "California Music Festivals 2026 — Lineups & Previews" },
       {
         name: "description",
         content:
-          "Upcoming California music festivals with dates, locations, and band song previews.",
+          "Upcoming California music festivals with dates, locations, full lineups, and a song preview for every band.",
       },
+      { property: "og:title", content: "California Music Festivals 2026 — Lineups & Previews" },
+      {
+        property: "og:description",
+        content: "Upcoming California music festivals with dates, locations, and band song previews.",
+      },
+      { property: "og:url", content: `${SITE_URL}/festivals` },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/festivals` }],
   }),
 });
+
+// schema.org MusicEvent markup for each festival, rendered as JSON-LD in the
+// SSR'd HTML for event rich-result eligibility.
+function festivalsJsonLd(festivals: Festival[]) {
+  return festivals.map((f) => ({
+    "@context": "https://schema.org",
+    "@type": "MusicEvent",
+    name: f.name,
+    startDate: f.startDate,
+    endDate: f.endDate,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    location: { "@type": "Place", name: f.location },
+    performer: f.bands.map((b) => ({ "@type": "MusicGroup", name: b })),
+    url: `${SITE_URL}/festivals`,
+  }));
+}
 
 function fmtRange(a: string, b: string): string {
   const s = new Date(a + "T00:00:00");
@@ -97,11 +132,13 @@ function BandRow({
 }
 
 function FestivalsPage() {
+  const initialFestivals = Route.useLoaderData();
   const fn = useServerFn(getFestivals);
   const tracksFn = useServerFn(getFestivalTracks);
   const { data: festivals, isLoading } = useQuery({
     queryKey: ["festivals"],
     queryFn: () => fn(),
+    initialData: initialFestivals,
   });
   const { data: trackData } = useQuery({
     queryKey: ["festival-tracks"],
@@ -113,6 +150,12 @@ function FestivalsPage() {
 
   return (
     <div className="min-h-screen">
+      {festivals?.length ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(festivalsJsonLd(festivals)) }}
+        />
+      ) : null}
       <header className="border-b border-border">
         <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
           <Link to="/" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
