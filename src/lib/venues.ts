@@ -1121,6 +1121,25 @@ const VENUE_IMAGES: Record<string, VenueImage> = {
     license: "CC BY 2.0",
     source: "https://commons.wikimedia.org/wiki/File:Swedish_American_Hall,_San_Francisco.jpg",
   },
+  "the-saloon": {
+    src: "/venues/the-saloon.jpg",
+    credit: "James Carroll",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:The_Saloon_Dancehall_in_San_Francisco.jpg",
+  },
+  "ashkenaz": {
+    src: "/venues/ashkenaz.jpg",
+    credit: "RaymondYee",
+    license: "CC BY-SA 4.0",
+    source:
+      "https://commons.wikimedia.org/wiki/File:Ashkenaz_Music_and_Dance_Community_Center_at_Night.jpg",
+  },
+  "el-rio": {
+    src: "/venues/el-rio.jpg",
+    credit: "Bobdoe1",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:El_Rio_40th_Anniversary_Party.jpg",
+  },
 };
 
 export function venueImage(slug: string): VenueImage | undefined {
