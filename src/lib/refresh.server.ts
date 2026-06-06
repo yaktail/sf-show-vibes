@@ -74,15 +74,26 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
       const existingMap = new Map(
         (existing ?? []).map((b) => [b.band_name, b]),
       );
-      const toEnrich = uniqueBands.filter((b) => {
+      // Two passes, both in priority order: first bands that need a PREVIEW
+      // (the visible play button), then artwork-only backfill with whatever
+      // budget remains. This keeps artwork backfill from starving preview
+      // coverage for newly-added (future-week) bands.
+      const needsPreview = (b: string): boolean => {
         const row = existingMap.get(b);
         if (!row) return true;
-        if (!row.preview_urls || row.preview_urls.length === 0) return true; // retry misses / backfill
+        if (!row.preview_urls || row.preview_urls.length === 0) return true; // retry misses
         // Re-enrich rows where the saved artist isn't actually this band.
         if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
-        if (!row.artwork_url) return true; // backfill artwork for artist pages
         return row.checked_at < staleCutoff;
-      });
+      };
+      const needsArtworkOnly = (b: string): boolean => {
+        const row = existingMap.get(b);
+        return !!row && !needsPreview(b) && !row.artwork_url;
+      };
+      const toEnrich = [
+        ...uniqueBands.filter(needsPreview),
+        ...uniqueBands.filter(needsArtworkOnly),
+      ];
       let rateLimited = false;
       for (const band of toEnrich) {
         if (rateLimited) break;

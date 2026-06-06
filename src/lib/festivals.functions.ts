@@ -167,14 +167,20 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
   const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
   const staleCutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString();
 
-  const toEnrich = allBands.filter((b) => {
+  // Previews first (the visible play button), then artwork-only backfill — so
+  // artwork doesn't starve preview coverage.
+  const needsPreview = (b: string): boolean => {
     const row = have.get(b);
     if (!row) return true;
     if (!row.preview_urls?.length) return true;
     if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
-    if (!row.artwork_url) return true; // backfill artwork for artist pages
     return row.checked_at < staleCutoff;
-  });
+  };
+  const needsArtworkOnly = (b: string): boolean => {
+    const row = have.get(b);
+    return !!row && !needsPreview(b) && !row.artwork_url;
+  };
+  const toEnrich = [...allBands.filter(needsPreview), ...allBands.filter(needsArtworkOnly)];
 
   let enriched = 0;
   let rateLimited = false;
