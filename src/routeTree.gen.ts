@@ -13,6 +13,8 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as FestivalsRouteImport } from './routes/festivals'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as VenuesIndexRouteImport } from './routes/venues.index'
+import { Route as VenuesSlugRouteImport } from './routes/venues.$slug'
 import { Route as ApiPublicCronRefreshRouteImport } from './routes/api/public/cron/refresh'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -35,6 +37,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VenuesIndexRoute = VenuesIndexRouteImport.update({
+  id: '/venues/',
+  path: '/venues/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VenuesSlugRoute = VenuesSlugRouteImport.update({
+  id: '/venues/$slug',
+  path: '/venues/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronRefreshRoute = ApiPublicCronRefreshRouteImport.update({
   id: '/api/public/cron/refresh',
   path: '/api/public/cron/refresh',
@@ -46,6 +58,8 @@ export interface FileRoutesByFullPath {
   '/festivals': typeof FestivalsRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/venues/$slug': typeof VenuesSlugRoute
+  '/venues/': typeof VenuesIndexRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +67,8 @@ export interface FileRoutesByTo {
   '/festivals': typeof FestivalsRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/venues/$slug': typeof VenuesSlugRoute
+  '/venues': typeof VenuesIndexRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
 export interface FileRoutesById {
@@ -61,6 +77,8 @@ export interface FileRoutesById {
   '/festivals': typeof FestivalsRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/venues/$slug': typeof VenuesSlugRoute
+  '/venues/': typeof VenuesIndexRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
 export interface FileRouteTypes {
@@ -70,6 +88,8 @@ export interface FileRouteTypes {
     | '/festivals'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/venues/$slug'
+    | '/venues/'
     | '/api/public/cron/refresh'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -77,6 +97,8 @@ export interface FileRouteTypes {
     | '/festivals'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/venues/$slug'
+    | '/venues'
     | '/api/public/cron/refresh'
   id:
     | '__root__'
@@ -84,6 +106,8 @@ export interface FileRouteTypes {
     | '/festivals'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/venues/$slug'
+    | '/venues/'
     | '/api/public/cron/refresh'
   fileRoutesById: FileRoutesById
 }
@@ -92,6 +116,8 @@ export interface RootRouteChildren {
   FestivalsRoute: typeof FestivalsRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  VenuesSlugRoute: typeof VenuesSlugRoute
+  VenuesIndexRoute: typeof VenuesIndexRoute
   ApiPublicCronRefreshRoute: typeof ApiPublicCronRefreshRoute
 }
 
@@ -125,6 +151,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/venues/': {
+      id: '/venues/'
+      path: '/venues'
+      fullPath: '/venues/'
+      preLoaderRoute: typeof VenuesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/venues/$slug': {
+      id: '/venues/$slug'
+      path: '/venues/$slug'
+      fullPath: '/venues/$slug'
+      preLoaderRoute: typeof VenuesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/refresh': {
       id: '/api/public/cron/refresh'
       path: '/api/public/cron/refresh'
@@ -140,6 +180,8 @@ const rootRouteChildren: RootRouteChildren = {
   FestivalsRoute: FestivalsRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  VenuesSlugRoute: VenuesSlugRoute,
+  VenuesIndexRoute: VenuesIndexRoute,
   ApiPublicCronRefreshRoute: ApiPublicCronRefreshRoute,
 }
 export const routeTree = rootRouteImport

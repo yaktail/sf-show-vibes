@@ -1,11 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL } from "@/lib/seo";
+import { VENUES } from "@/lib/venues";
 
-// Static routes for now. Venue/artist pages get appended here as they ship
-// (step 2+), ideally pulled from the DB so the sitemap stays in sync.
+// Static routes plus one entry per venue page. Artist pages get appended here
+// as they ship.
 const ROUTES: { path: string; changefreq: string; priority: string }[] = [
   { path: "/", changefreq: "daily", priority: "1.0" },
+  { path: "/venues", changefreq: "weekly", priority: "0.8" },
   { path: "/festivals", changefreq: "weekly", priority: "0.7" },
+  ...VENUES.map((v) => ({
+    path: `/venues/${v.slug}`,
+    changefreq: "weekly",
+    priority: "0.6",
+  })),
 ];
 
 function buildSitemap(): string {

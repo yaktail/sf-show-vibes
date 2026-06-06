@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ExternalLink, Pause, Play, RefreshCw, Sparkles, Ticket } from "lucide-react";
 import { useSpotifyPlayer } from "@/components/spotify-player";
 import { SITE_URL } from "@/lib/seo";
+import { venueSlugForKey } from "@/lib/venues";
 
 export const Route = createFileRoute("/")({
   component: SchedulePage,
@@ -201,6 +202,33 @@ function eventsJsonLd(shows: WeekShow[]) {
   });
 }
 
+// Link a venue name to its internal venue guide page when we have one;
+// otherwise fall back to the external venue website. Internal links keep
+// crawlers on-site and pass authority to the venue pages.
+function VenueHeadingLink({
+  venue,
+  className,
+  children,
+}: {
+  venue: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const slug = venueSlugForKey(venueKey(venue));
+  if (slug) {
+    return (
+      <Link to="/venues/$slug" params={{ slug }} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={venueWebUrl(venue)} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+    </a>
+  );
+}
+
 function BandRow({
   band,
   track,
@@ -288,14 +316,9 @@ function ShowCard({ show }: { show: WeekShow }) {
     >
       <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-display text-lg font-semibold text-foreground">
-          <a
-            href={venueWebUrl(show.venue)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-primary hover:underline"
-          >
+          <VenueHeadingLink venue={show.venue} className="hover:text-primary hover:underline">
             {fixVenue(show.venue)}
-          </a>
+          </VenueHeadingLink>
         </h3>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {show.show_time && (
@@ -398,14 +421,9 @@ function NewsprintRow({ show }: { show: WeekShow }) {
         )}
       </td>
       <td className="py-1 pr-3 text-sm text-muted-foreground whitespace-nowrap">
-        <a
-          href={venueWebUrl(show.venue)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-primary hover:underline"
-        >
+        <VenueHeadingLink venue={show.venue} className="hover:text-primary hover:underline">
           {fixVenue(show.venue).replace(/,.*$/, "")}
-        </a>
+        </VenueHeadingLink>
       </td>
       <td className="py-1 pr-2 text-right font-mono text-[11px] text-muted-foreground whitespace-nowrap">
         {show.price ?? ""}
@@ -526,6 +544,12 @@ function SchedulePage() {
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <Link
+                to="/venues"
+                className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
+              >
+                Venue guide →
+              </Link>
               <Link
                 to="/festivals"
                 className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
