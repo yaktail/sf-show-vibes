@@ -8,13 +8,13 @@ export const Route = createFileRoute("/venues/")({
   component: VenuesIndex,
   head: () => ({
     meta: [
-      { title: "San Francisco Music Venues Guide — Seating, ADA, Set Times & Box Office" },
+      { title: "SF & Bay Area Music Venues Guide — Seating, ADA, Set Times & Box Office" },
       {
         name: "description",
         content:
-          "A practical guide to San Francisco's live music venues: wheelchair/ADA access, seating vs. standing, all-ages policies, set times, box office hours, and how to avoid ticket fees.",
+          "A practical guide to San Francisco and Bay Area live music venues: wheelchair/ADA access, seating vs. standing, all-ages policies, set times, box office hours, and how to avoid ticket fees.",
       },
-      { property: "og:title", content: "San Francisco Music Venues Guide" },
+      { property: "og:title", content: "SF & Bay Area Music Venues Guide" },
       {
         property: "og:description",
         content:
@@ -68,12 +68,12 @@ function VenuesIndex() {
             <ArrowLeft className="h-3 w-3" /> Back to this week's shows
           </Link>
           <h1 className="mt-2 font-display text-2xl font-semibold text-foreground sm:text-4xl">
-            San Francisco <span className="italic text-primary">Music Venues</span>
+            SF &amp; Bay Area <span className="italic text-primary">Music Venues</span>
           </h1>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground sm:text-sm">
             The practical stuff venue websites bury: wheelchair/ADA access, whether you'll get a
             seat, all-ages rules, when headliners actually go on, and how to skip ticket fees at the
-            box office.
+            box office. San Francisco and East Bay rooms.
           </p>
         </div>
       </header>

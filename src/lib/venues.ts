@@ -408,6 +408,339 @@ export const VENUES: Venue[] = [
     ],
     lastVerified: "2026-06-05",
   },
+  {
+    slug: "fox-theater-oakland",
+    name: "Fox Theater",
+    matchKeys: ["fox theater", "fox oakland"],
+    website: "https://thefoxoakland.com",
+    address: "1807 Telegraph Ave, Oakland, CA 94612",
+    neighborhood: "Uptown Oakland",
+    city: "Oakland",
+    capacity: "~2,800",
+    agePolicyShort: "Most shows all ages; some restricted",
+    blurb:
+      "A lavishly restored 1928 Moorish movie palace (Another Planet) one block from 19th St BART, with a tiered GA floor and reserved balcony — also home to the Oakland School for the Arts.",
+    facts: {
+      ada: "Accessible tickets with a companion seat are available for every show via the 'Request Accessible Tickets' filter on the Ticketmaster event page or in person at the box office. The main entrance is step-free; per attendee reports, staff direct ADA guests to a ramped, floor-level accessible section on the orchestra with an attendant present. For specific accommodations contact the venue at 510-548-3010 ahead of time. Note: the official site doesn't itemize accessible restrooms, balcony elevator access, or hearing devices — confirm those directly. Accessible floor seating is first-come at GA shows, so arrive near doors and ask for the ADA liaison.",
+      seating:
+        "Three levels: Orchestra (main floor), Loge/Mezzanine, and Balcony. At GA concerts the Orchestra floor is standing-room, first-come (it's tiered, so the rear still has sightlines), while Mezzanine and Balcony are reserved, assigned seats. Some shows are fully reserved or fully GA — check the event. For a guaranteed seat with a view, buy reserved balcony/mezzanine; for the floor, arrive early.",
+      age: "Most shows are all ages, but some carry restrictions listed on the event page. Everyone needs a ticket regardless of age; kids under four are discouraged except at family-oriented events.",
+      setTimes:
+        "Doors typically open one hour before showtime (varies — check the event listing). The venue doesn't publish standard headliner stage times or end times; those vary per show.",
+      boxOffice:
+        "Box office at 1807 Telegraph Ave (19th St side) opens 30 minutes before doors on show days for will-call and any same-day sales. The venue is cashless. Buying in person does NOT avoid fees — box-office tickets carry a $5 service charge.",
+      drinks:
+        "Full bar at every show, plus The Den bar (with a vegetarian/vegan menu) open to all ticket holders, typically about an hour before doors. Coat check is $3/item (card only) upstairs left of the entrance. The site doesn't state a re-entry policy — confirm with staff.",
+      parking:
+        "Nearest transit is 19th St Oakland BART, one block away. The venue recommends the 1800 San Pablo lot and Franklin Plaza Garage (flat event rates ~$20–25), with many Uptown garages and street parking nearby. Lyft is the official rideshare partner.",
+      vip: "Premium options include the Telegraph Room — a VIP upgrade with a separate entrance, preferred orchestra-level viewing, cocktail service, a private bar, complimentary appetizers, and private bathrooms. Availability varies by show.",
+      notable:
+        "Opened October 1928 as an opulent movie palace (Weeks & Day) in an eclectic Moorish/'Baghdadian' style. After decades dark and a 1973 fire, a ~$75M restoration reopened it as a concert hall in February 2009. It's a designated landmark and very much open.",
+    },
+    sources: [
+      "https://thefoxoakland.com/faq/",
+      "https://thefoxoakland.com/ada-accessibility/",
+      "https://thefoxoakland.com/venue-info/box-office/",
+      "https://thefoxoakland.com/venue-info/parking-and-directions/",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "the-uc-theatre",
+    name: "The UC Theatre",
+    matchKeys: ["uc theatre", "uc theater"],
+    website: "https://www.theuctheatre.org",
+    address: "2036 University Ave, Berkeley, CA 94704",
+    neighborhood: "Downtown Berkeley",
+    city: "Berkeley",
+    capacity: "~1,400 (reconfigurable)",
+    agePolicyShort: "All ages (babes in arms excepted)",
+    blurb:
+      "A restored 1917 theatre reborn in 2016 as a non-profit, all-ages music hall (the Taube Family Music Hall) — one of the East Bay's largest all-ages rooms, half a block from Downtown Berkeley BART.",
+    facts: {
+      ada: "The venue is fully ADA-accessible — all three tiers and the dance floor are wheelchair accessible. To request ADA seating, email boxoffice@theuctheatre.org with the show title/date in the subject and your seating needs; up to two ADA passes (you plus one companion) can be issued, with additional party seating subject to availability on the night. For other accessibility questions call 510-356-4000. (The official site confirms full accessibility but doesn't separately itemize an elevator or accessible restroom — confirm specifics if needed.)",
+      seating:
+        "Most events are general-admission standing room with limited seating. At management's discretion, tables/chairs may be placed on the floor first-come for some shows, and some events are fully seated cabaret-style (the room reconfigures to ~750 seated or 500 fully seated). To guarantee a seat, attend a designated seated show or request ADA seating in advance.",
+      age: "An all-ages venue (babies in arms excepted) — every person needs a ticket. Ear protection may be required for children at some shows. It's a non-profit with tuition-free youth workforce programs (Concert Career Pathways).",
+      setTimes:
+        "Door and set times vary by show and aren't published as a single standard. The box office opens about an hour before doors and stays open until the headliner takes the stage, implying the headliner is roughly an hour after doors; confirm exact times on the event page.",
+      boxOffice:
+        "Box office at 2036 University Ave is open Sundays 10am–2pm and on event evenings about an hour before doors. There are no service/ticketing fees when you buy in person, though a 3% card processing fee applies (cash avoids it).",
+      drinks:
+        "Multiple bars and a full kitchen/restaurant with a daily-changing menu. No re-entry except from the designated outdoor smoking area. Coat check is cash-only; there's no on-site ATM but cards are accepted.",
+      parking:
+        "Downtown Berkeley BART is the nearest station. Several garages are nearby, including the Center Street Garage (open until ~1am, midnight Sundays). Arrive 30–60 minutes early to find parking.",
+      vip: null,
+      notable:
+        "Opened June 30, 1917 as a movie theatre (architect James W. Plachek); it once held the record for the longest continuous run of midnight Rocky Horror screenings. It closed in 2001, and the non-profit Berkeley Music Group reopened it as a live-music hall in April 2016 with a Meyer Sound system.",
+    },
+    sources: [
+      "https://www.theuctheatre.org/faq",
+      "https://www.theuctheatre.org/venue",
+      "https://www.theuctheatre.org/history",
+      "https://en.wikipedia.org/wiki/UC_Theatre",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "freight-and-salvage",
+    name: "Freight & Salvage",
+    matchKeys: ["freight & salvage", "freight and salvage", "the freight & salvage"],
+    website: "https://thefreight.org",
+    address: "2020 Addison St, Berkeley, CA 94704",
+    neighborhood: "Downtown Berkeley Arts District",
+    city: "Berkeley",
+    capacity: "490 (fully seated)",
+    agePolicyShort: "All ages / family-friendly",
+    blurb:
+      "A beloved non-profit folk and roots coffeehouse founded in 1968, now a 490-seat hall in the Downtown Berkeley arts district — fully seated, family-friendly, half a block from BART.",
+    facts: {
+      ada: "A wheelchair-accessible venue with an accessible entrance. Designated ADA seating is reserved for guests with disabilities and their companions (up to three companion seats can be requested at purchase). Assistive listening devices are available, and the auditorium has a hearing-loop system that transmits to t-coil hearing aids (sit within the looped area). For wheelchair space, no-stairs seating, or a service animal, call the box office at 510-644-2020 or email info@thefreight.org at least 24 hours ahead. ADA requests are first-come and subject to availability.",
+      seating:
+        "A fully seated venue — no standing-room GA. For shows without premium seating, all non-ADA/non-reserved seats are general admission, assigned first-come as you enter. Arrive at doors (typically about an hour before showtime) to grab great seats in the side sections or just behind the premium rows. Music Maker-level members get advance seat reservations.",
+      age: "All ages and family-friendly — it's a non-profit traditional-music organization (the Berkeley Society for the Preservation of Traditional Music) with educational and youth programming. Specific per-show child-ticket rules can vary, so confirm with the box office.",
+      setTimes:
+        "Doors typically open about an hour before showtime; common patterns are doors 6pm/show 7pm or doors 7pm/show 8pm, varying by event. Headliners generally start on time. End times aren't published and vary by show.",
+      boxOffice:
+        "Box office at 2020 Addison St (510-644-2020) is open 1–5pm Wed–Sun, plus from two hours before showtime on show days. Students with valid ID get up to 50% off, and Patron-level donors get $4 off per ticket. Buying directly from the Freight avoids third-party broker markups.",
+      drinks:
+        "An on-site café serves coffee/tea, beer, wine, soft drinks, baked goods, and savory food most nights, with food trucks outside for some events. Re-entry and coat-check policies aren't documented — confirm with the venue.",
+      parking:
+        "Downtown Berkeley BART is about half a block away. The Center Street Garage is next door (open until ~1am except Sunday), with more downtown garages, lots, and metered street parking nearby. Arrive 30–60 minutes early.",
+      vip: "Some shows offer Premium (Reserved) Seating — a higher-priced ticket for several reserved front-center rows. Music Maker members get advance seat reservations, and Patron-level donors get $4 off per ticket.",
+      notable:
+        "Founded in 1968 as an 87-seat coffeehouse on San Pablo Ave and named after a used-furniture store; it became a non-profit in 1983 and opened its current 490-seat, LEED-built Downtown Berkeley hall in 2009. A world-renowned, volunteer-supported home for traditional, folk, and global-roots music.",
+    },
+    sources: [
+      "https://thefreight.org/shows-ticket-info-and-accessibility/",
+      "https://thefreight.org/seating-chart/",
+      "https://thefreight.org/about/",
+      "https://en.wikipedia.org/wiki/The_Freight_%26_Salvage",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "yoshis",
+    name: "Yoshi's",
+    matchKeys: ["yoshi's", "yoshis"],
+    website: "https://yoshis.com",
+    address: "510 Embarcadero West, Oakland, CA 94607",
+    neighborhood: "Jack London Square",
+    city: "Oakland",
+    capacity: "~310 (seated club)",
+    agePolicyShort: "All ages unless noted",
+    blurb:
+      "A legendary West Coast jazz club and Japanese restaurant on the Oakland waterfront — reserved cabaret seating, full sushi menu, and a dine-before-the-show route to the best seats.",
+    facts: {
+      ada: "Inform staff of accessible seating needs at the time of ticket purchase; all ADA seating must be requested at least 30 minutes before the scheduled start. Third-party listings report a wheelchair-accessible entrance and seating, and reviewers note staff will seat wheelchair users at front cocktail tables if you check in early — but the official site doesn't enumerate accessible restrooms, so call 510-238-9200 ahead to confirm specific needs.",
+      seating:
+        "A reserved, cabaret-style room — mostly 4-person tables plus some booths, 2-tops, and bar/lounge seating. For most shows seats aren't individually selected at purchase; staff seat you on a best-available basis and section requests aren't guaranteed. The reliable way to get a great seat: dine in the restaurant/bar/lounge at least an hour before showtime (reserve 1.5–2 hours ahead) — diners are seated before walk-in ticket holders. There's a one-item food/drink minimum during the show.",
+      age: "All shows are all ages unless specifically noted. Every patron needs a ticket except children under 2, who sit on a ticket-holding adult's lap; some kids' events require a ticket from age 1.",
+      setTimes:
+        "Club doors open 15–30 minutes before showtime, and most performances run 70–90 minutes. Yoshi's often programs two seatings a night (an early and a late show) — buy for the specific set time on your ticket. Premium-seat and dining guests enter up to an hour early to be seated first.",
+      boxOffice:
+        "Box office hours are 4:30–9:00pm daily (closing 30 minutes after the last show's start) at 510 Embarcadero West. The site doesn't state that in-person purchase avoids fees, and all sales are final.",
+      drinks:
+        "A full bar plus a full Japanese restaurant (made-to-order sushi/sashimi, grilled seafood, vegetarian options); food can also be ordered in the jazz room. One-item minimum during the show; corkage is $40. Coat check and a re-entry policy aren't documented on the official page — confirm with the venue.",
+      parking:
+        "A paid public garage (Washington Street Garage) sits directly behind Yoshi's — bring your ticket inside for validated/discounted parking. Don't park in the Cost Plus lot (towing). Transit: nearest BART is 12th St Oakland (then a short cab/AC Transit ride); the Alameda/Oakland ferry stops directly across the street.",
+      vip: "For select shows Yoshi's offers Premium Seating — guaranteed placement in the first three rows plus early entry an hour before. Otherwise, dining 1+ hour pre-show is the practical way to lock in preferred club seating.",
+      notable:
+        "A landmark of West Coast jazz: founded in 1972 as a Berkeley restaurant, it began featuring jazz in 1979 and opened its current Jack London Square club + restaurant in 1997 (inaugurated by Tito Puente). It has hosted Oscar Peterson, Chick Corea, Herbie Hancock, and many more.",
+    },
+    sources: [
+      "https://yoshis.com/venue",
+      "https://en.wikipedia.org/wiki/Yoshi's",
+      "https://www.visitoakland.com/blog/post/yoshis-oakland-where-sushi-jazz-collide/",
+      "https://jacklondonsquare.com/stores/yoshi-s-music-venue-and-japanese-restaurant",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "rickshaw-stop",
+    name: "Rickshaw Stop",
+    matchKeys: ["rickshaw stop"],
+    website: "https://rickshawstop.com",
+    address: "155 Fell St, San Francisco, CA 94102",
+    neighborhood: "Civic Center / Hayes Valley",
+    city: "San Francisco",
+    capacity: "~400",
+    agePolicyShort: "Varies: all ages / 18+ / 21+",
+    blurb:
+      "An eclectic ~400-cap indie club in a former 1960s TV soundstage — giant red curtains, vintage rickshaws, an upstairs balcony, and home of the long-running Popscene club night.",
+    facts: {
+      ada: "Accessibility details aren't published for this venue, and the upstairs balcony is reached by stairs. Don't assume step-free access to all areas — contact the venue at 415-861-2011 or info@rickshawstop.com before buying tickets if you need accommodations.",
+      seating:
+        "General admission, mostly standing room on the main floor in front of the stage. A balcony/mezzanine overlooks the floor with limited first-come seating (and a second bar at some events). No reserved seating — arrive early to claim a balcony spot.",
+      age: "Varies by event — Rickshaw hosts both all-ages and 21+ shows (the long-running Popscene night is often all ages). Check the specific event listing; minors are generally admitted with a no-drink wristband on all-ages nights.",
+      setTimes:
+        "Times vary by show — confirm on the event page. Popscene events list a standard doors 8pm / show 9pm, and shows generally wrap by roughly 11pm–midnight (later for club nights). Patrons note door and set times can run off schedule.",
+      boxOffice:
+        "The in-person box office is open Wednesdays 1–3pm, where you can buy most shows with no service fees. Otherwise tickets are online (See Tickets, Eventbrite) and at the door on show nights — there's no full daily box office.",
+      drinks:
+        "Full bar on the main floor, plus an upstairs second bar for some events. Coat check is available at certain events. Re-entry isn't published and depends on the show — confirm at the door.",
+      parking:
+        "Nearest BART is Civic Center/UN Plaza; Muni Metro is at Van Ness & Market plus many bus lines. No venue lot — use metered street parking on Van Ness/McAllister/Grove or nearby garages (Civic Center, Performing Arts, Hayes Valley).",
+      vip: null,
+      notable:
+        "Opened in 2004 in a former 1960s TV/commercial soundstage, known for high ceilings, giant red curtains, vintage rickshaws, and a balcony. Famous for catching artists early — Billie Eilish, Sam Smith, Vampire Weekend, and Mac DeMarco all played here young — and for the Popscene indie club night.",
+    },
+    sources: [
+      "https://rickshawstop.com/about/",
+      "https://rickshawstop.com/contact/",
+      "https://rickshawstop.com/popscene/",
+      "https://www.kqed.org/arts/13939704/rickshaw-stop-20th-anniversary-indie-bands-local-music",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "the-knockout",
+    name: "The Knockout",
+    matchKeys: ["knockout"],
+    website: "https://theknockoutsf.com",
+    address: "3223 Mission St, San Francisco, CA 94110",
+    neighborhood: "Mission District (near Bernal Heights)",
+    city: "San Francisco",
+    capacity: "~130",
+    agePolicyShort: "21+",
+    blurb:
+      "A beloved ~130-cap deep-Mission dive bar and DIY/punk institution since 2005 — cheap drinks, a famous photo booth, bingo, and wildly varied programming steps from the stage.",
+    facts: {
+      ada: "Accessibility isn't publicly documented, and as a small older Mission dive bar, access is likely limited. Don't assume accessibility — contact the venue at 415-550-6994 or Knockoutsfbooking@gmail.com before attending if you need accommodations.",
+      seating:
+        "Primarily standing-room/general admission in the back music room, with clear sightlines just steps from the stage. The front bar has limited bar/table seating typical of a dive bar; the show room is standing, with no reserved seats.",
+      age: "21 and over — it's a 21+ bar. Bring valid photo ID.",
+      setTimes:
+        "The bar is open daily 6pm–2am. Door/show times vary by event: early happy-hour shows often run ~6–9pm, while evening/headline shows commonly have doors around 8pm with music 9pm to close. Check the specific listing.",
+      boxOffice:
+        "A mix of free/no-cover nights and ticketed shows. Ticketed events sell online via Eventbrite (and DICE/Bandsintown) and/or at the door; cash is commonly accepted for door cover. Amounts and fees are set per event — check the listing.",
+      drinks:
+        "A full-service dive bar with a well-known photo booth, tabletop video games, and walls of owner artwork — known for cheap drinks and a dive-bar atmosphere. Re-entry isn't officially published; confirm with door staff.",
+      parking:
+        "On Mission St, where street parking is limited and competitive. Nearest BART is 24th St Mission (a short walk/bus/rideshare); many Muni lines run on Mission St out front. Nearby public garages include Mission-Bartlett (3255 21st St).",
+      vip: null,
+      notable:
+        "A gritty, all-inclusive dive bar and live-music institution since 2005, founded by brothers dX and John Segura — a cornerstone of SF's punk/DIY scene with anything-goes programming: punk and touring bands, DJ nights, weekly bingo, trivia, drag, comedy, and karaoke, plus a famous photo booth.",
+    },
+    sources: [
+      "https://theknockoutsf.com/",
+      "https://www.jlipsky.com/the-knockout-san-francisco",
+      "https://www.indieonthemove.com/venues/the-knockout-san-francisco-california",
+      "https://www.songkick.com/venues/31067-knockout",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "boom-boom-room",
+    name: "Boom Boom Room",
+    matchKeys: ["boom boom room"],
+    website: "https://www.boomboomroom.com",
+    address: "1601 Fillmore St, San Francisco, CA 94115",
+    neighborhood: "Fillmore District / Japantown",
+    city: "San Francisco",
+    capacity: "~250",
+    agePolicyShort: "21+",
+    blurb:
+      "A historic ~250-cap Fillmore juke joint for blues, funk, and soul — opened in 1997 and named after John Lee Hooker's hit, with live music and late-night jams most nights of the week.",
+    facts: {
+      ada: "The ground-floor club is generally listed as wheelchair accessible, but specifics like the accessible entrance route and accessible restrooms aren't confirmed by an authoritative source. Call 415-673-8067 or email boomboomsf@gmail.com to confirm accessibility before attending.",
+      seating:
+        "A standing-room juke joint / dance club with limited seating — a few booths and bar stools, but most of the floor is open for standing and dancing. Seating is first-come and not guaranteed; arrive early to claim a booth or stool.",
+      age: "21 and over — it operates as a full-service bar.",
+      setTimes:
+        "Typically doors at 8pm with shows around 9–9:30pm on event nights. Hours run roughly Wed 6:30pm–1:30am, Thu 6:30pm–2am, Fri–Sat 7pm–2:30am (closed Sun–Tue) — one of SF's later-running clubs, with music and DJ sets often continuing toward closing. Verify times for the specific show.",
+      boxOffice:
+        "Tickets sell online via ETIX (links on the official site), and many shows also sell at the door (cash or card) subject to availability. Online purchases carry standard ETIX service fees; box-office hours aren't published.",
+      drinks:
+        "A full bar — the venue brands itself a 'down-home juke joint' serving cocktails (21+). No published re-entry policy from a credible source.",
+      parking:
+        "Street parking in the Fillmore is limited; nearby paid garages include the Japantown garages (e.g., the Japan Center Annex at ~1650 Fillmore, steps away) and Fillmore Heritage Garage (1458 Eddy St). At Fillmore & Geary, it's served by Muni's 22 Fillmore and 38/38R Geary.",
+      vip: null,
+      notable:
+        "A historic Fillmore blues/funk/soul club opened in 1997 by Alexander 'Zander' Andreas and named after John Lee Hooker's 'Boom Boom' — Hooker performed and recorded there. The building previously housed Jack's, a tavern from the Fillmore jazz era ('Harlem of the West'). Known for live blues most nights and late-night jams.",
+    },
+    sources: [
+      "https://www.boomboomroom.com",
+      "https://fillmorestreetsf.com/entertainment/boom-boom-room/",
+      "https://newfillmore.com/2011/08/01/was-it-really-john-lee-hookers-joint/",
+      "https://www.songkick.com/venues/11491-boom-boom-room",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "ivy-room",
+    name: "Ivy Room",
+    matchKeys: ["ivy room"],
+    website: "https://www.ivyroom.com",
+    address: "860 San Pablo Ave, Albany, CA 94706",
+    neighborhood: "Albany (East Bay)",
+    city: "Albany",
+    capacity: "~200",
+    agePolicyShort: "21+ only",
+    blurb:
+      "An intimate ~200-cap East Bay music bar on San Pablo Ave — one of Albany's oldest bars (since the early 1940s), now women-owned and praised as one of the best-sounding small rooms in the Bay.",
+    facts: {
+      ada: "Per the venue's FAQ, the entrance, restroom, and the music and bar areas are all ADA compliant. The venue recommends emailing info@ivyroom.com in advance to request accessible seating or a reserved area. (This is self-reported by the venue; third-party verification wasn't found, so confirm specific needs directly.)",
+      seating:
+        "Primarily a standing-room venue with very limited first-come seating — a few plush booths and bar stools. It's not a seated-show room, so arrive early if you want to sit.",
+      age: "21 and over only, no exceptions. Valid government photo ID required to enter.",
+      setTimes:
+        "The venue typically opens about an hour before showtime, and bands usually start ~45 minutes after the listed doors time. Weeknight shows typically end by midnight; weekend shows typically end before 1am. Exact times vary by event.",
+      boxOffice:
+        "Tickets sell online via the venue website (cards; online service fees apply, handled through VenuePilot) and at the door. Fee-free tickets can be bought at the bar at doors, same day, but door sales are cash only. All sales are final except for cancelled shows.",
+      drinks:
+        "A full bar with bar snacks; outside food is permitted, and there's an ATM by the front door. No stated re-entry policy was found — confirm at the door.",
+      parking:
+        "Free street parking is available in front and around the neighborhood after 6pm Mon–Fri and all day weekends, on San Pablo Ave. Nearest BART is El Cerrito Plaza; AC Transit buses (72/72M/72R on San Pablo, plus Solano Ave routes) serve nearby stops.",
+      vip: null,
+      notable:
+        "A beloved, intimate East Bay live-music bar and one of Albany's oldest (founded in the early 1940s). Women-owned (owner Lani Torres, whose résumé includes CBGB, Bowery Ballroom, and The Independent), it's marketed as an all-inclusive, LGBTQ+-friendly venue booking every genre — and is regularly praised as one of the best-sounding rooms in the Bay Area.",
+    },
+    sources: [
+      "https://www.ivyroom.com/faq",
+      "https://www.ivyroom.com/venue",
+      "https://www.ivyroom.com/about",
+      "https://www.ivyroom.com/blog/how-a-little-bar-in-albany-became-one-of-east-bays-most-underrated-music-venues",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "stork-club",
+    name: "Thee Stork Club",
+    matchKeys: ["stork club", "thee stork club"],
+    website: "https://theestorkclub.com",
+    address: "2330 Telegraph Ave, Oakland, CA 94612",
+    neighborhood: "Uptown / KONO, Oakland",
+    city: "Oakland",
+    capacity: "~150–250",
+    agePolicyShort: "21+ only",
+    blurb:
+      "A storied, kitschy Oakland dive bar and punk/indie music venue with a century-long history — closed during the pandemic and reopened in 2022 as 'Thee Stork Club' under the Mosswood Meltdown / Eli's Mile High Club team.",
+    facts: {
+      ada: "Accessibility isn't documented by a credible source — wheelchair entrance and accessible-restroom details aren't confirmed. Don't assume access; call 510-859-8709 to confirm accommodations before attending.",
+      seating:
+        "Primarily a standing-room dive-bar venue, with a full bar separate from the dance floor/stage area and limited bar/lounge seating typical of a dive bar. No reserved or assigned show seating.",
+      age: "21 and over only, with valid ID.",
+      setTimes:
+        "The bar is open daily (roughly early afternoon to 2am). Show start times vary by event — commonly 6pm, 8pm, or 9pm, with doors preceding the first act. Always confirm doors/set times on the specific event listing.",
+      boxOffice:
+        "Advance tickets sell online via SeeTickets (some via Eventim); door sales are cash only, and there's an ATM on premises. Prices have ranged from free up to about $30.",
+      drinks:
+        "A full bar (dive bar) accepting major cards. Smoking is allowed only on the outdoor back patio. No published re-entry policy was found.",
+      parking:
+        "About half a mile from 19th St Oakland BART. Street parking and nearby Uptown garages (e.g., the Telegraph garage near 21st & Telegraph) serve the area — arrive early, as Uptown parking is limited on event nights.",
+      vip: null,
+      notable:
+        "A roughly century-old, kitschy Oakland dive bar and live-music venue. The original Stork Club closed during the COVID shutdown, then reopened in 2022 under new ownership (the team behind the Mosswood Meltdown festival and Eli's Mile High Club) as 'Thee Stork Club.' It remains an active punk/indie dive-bar venue. (Older listings may still show it as closed.)",
+    },
+    sources: [
+      "https://theestorkclub.com/about/",
+      "https://www.visitoakland.com/listing/the-stork-club/944/",
+      "https://www.indieonthemove.com/venues/thee-stork-club-oakland-california",
+      "https://oaklandside.org/2022/03/02/crybaby-opens-this-weekend-where-the-uptown-nightclub-used-to-be/",
+    ],
+    lastVerified: "2026-06-05",
+  },
 ];
 
 const BY_SLUG = new Map(VENUES.map((v) => [v.slug, v]));
