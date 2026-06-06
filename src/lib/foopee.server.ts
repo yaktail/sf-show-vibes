@@ -44,13 +44,16 @@ function parseRange(text: string, referenceYear: number): [Date, Date] | null {
   return [new Date(y1, m1, d1), new Date(y2, m2, d2)];
 }
 
-export async function getCurrentWeekPageUrls(today = new Date()): Promise<string[]> {
+export async function getCurrentWeekPageUrls(
+  today = new Date(),
+  daysAhead = 6,
+): Promise<string[]> {
   const html = await fetchText(BASE);
   // foopee uses uppercase tags; match relative or absolute by-date URLs.
   const rangeRe = /<a\s+href="((?:http:\/\/www\.foopee\.com\/punk\/the-list\/)?by-date\.\d+\.html)">([^<]+)<\/a>/gi;
   const year = today.getFullYear();
   const weekEnd = new Date(today);
-  weekEnd.setDate(weekEnd.getDate() + 6);
+  weekEnd.setDate(weekEnd.getDate() + daysAhead);
 
   const matches: { url: string; start: Date; end: Date }[] = [];
   let mm: RegExpExecArray | null;
@@ -169,17 +172,22 @@ export async function scrapeWeekPage(url: string, today = new Date()): Promise<P
   return shows;
 }
 
-export async function scrapeCurrentWeek(today = new Date()): Promise<ParsedShow[]> {
-  const urls = await getCurrentWeekPageUrls(today);
+// Scrape every foopee week page overlapping [today, today+daysAhead] and
+// return the shows within that window. daysAhead defaults to 6 (one week);
+// the refresh job passes 27 to pull four weeks.
+export async function scrapeCurrentWeek(
+  today = new Date(),
+  daysAhead = 6,
+): Promise<ParsedShow[]> {
+  const urls = await getCurrentWeekPageUrls(today, daysAhead);
   const all: ParsedShow[] = [];
   for (const u of urls) {
     const shows = await scrapeWeekPage(u, today);
     all.push(...shows);
   }
-  // Filter to today through today+6
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const end = new Date(start);
-  end.setDate(end.getDate() + 6);
+  end.setDate(end.getDate() + daysAhead);
   return all.filter((s) => {
     const d = new Date(s.show_date + "T00:00:00");
     return d >= start && d <= end;

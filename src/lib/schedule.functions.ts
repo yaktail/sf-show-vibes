@@ -38,7 +38,8 @@ export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): P
   const today = new Date();
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const end = new Date(start);
-  end.setDate(end.getDate() + 6);
+  // Four weeks ahead (today + 27), matching the refresh window.
+  end.setDate(end.getDate() + 27);
   const startStr = start.toISOString().slice(0, 10);
   const endStr = end.toISOString().slice(0, 10);
 

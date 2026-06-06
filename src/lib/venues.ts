@@ -756,6 +756,12 @@ export function venueSlugForKey(key: string): string | undefined {
   return SLUG_BY_MATCH_KEY.get(key);
 }
 
+// Does this normalized venue key have a curated guide page? (Used to keep the
+// auto-generated directory from duplicating curated venues.)
+export function isCuratedKey(key: string): boolean {
+  return SLUG_BY_MATCH_KEY.has(key);
+}
+
 // Build the FAQ list for a venue (single source of truth for both the visible
 // accordion and the FAQPage JSON-LD).
 export type VenueFaq = { q: string; a: string };

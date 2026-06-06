@@ -3,6 +3,8 @@ import { scrapeCurrentWeek } from "@/lib/foopee.server";
 import { findPreviewsForBand, ITunesRateLimitedError } from "@/lib/itunes.server";
 
 const STALE_DAYS = 30;
+// How far ahead to scrape and store, in days. 27 = four weeks (today + 27).
+const DAYS_AHEAD = 27;
 
 export async function runRefresh(): Promise<{ ok: true; shows: number; enriched: number }> {
   const { data: run, error: runErr } = await supabaseAdmin
@@ -14,11 +16,11 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
 
   try {
     const today = new Date();
-    const shows = await scrapeCurrentWeek(today);
+    const shows = await scrapeCurrentWeek(today, DAYS_AHEAD);
 
     const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const end = new Date(start);
-    end.setDate(end.getDate() + 6);
+    end.setDate(end.getDate() + DAYS_AHEAD);
     const startStr = start.toISOString().slice(0, 10);
     const endStr = end.toISOString().slice(0, 10);
 

@@ -1,37 +1,82 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink, MapPin, Users, Ticket, Calendar } from "lucide-react";
 import { getVenueBySlug, venueFaqs, type Venue } from "@/lib/venues";
-import { getVenueShows, type VenueShow } from "@/lib/venue.functions";
+import {
+  getVenueShows,
+  getDirectoryVenue,
+  type VenueShow,
+  type DirectoryVenue,
+} from "@/lib/venue.functions";
+import { REGION_LABEL } from "@/lib/venue-format";
 import { SITE_URL } from "@/lib/seo";
+
+type CuratedData = { kind: "curated"; venue: Venue; shows: VenueShow[] };
+type BasicData = { kind: "basic"; basic: DirectoryVenue; shows: VenueShow[] };
+type LoaderData = CuratedData | BasicData;
 
 export const Route = createFileRoute("/venues/$slug")({
   component: VenuePage,
-  loader: async ({ params }) => {
-    const venue = getVenueBySlug(params.slug);
-    if (!venue) throw notFound();
+  loader: async ({ params }): Promise<LoaderData> => {
+    const curated = getVenueBySlug(params.slug);
+    if (curated) {
+      let shows: VenueShow[] = [];
+      try {
+        shows = await getVenueShows({ data: curated.matchKeys });
+      } catch (err) {
+        console.error(`venue shows load failed for ${params.slug}:`, err);
+      }
+      return { kind: "curated", venue: curated, shows };
+    }
+
+    // Long-tail venue from the live feed (no curated guide). 404 if it isn't
+    // currently in the schedule (or if the feed lookup fails — better a 404
+    // than a 500 error page for these low-priority pages).
+    let basic: DirectoryVenue | null = null;
+    try {
+      basic = await getDirectoryVenue({ data: params.slug });
+    } catch (err) {
+      console.error(`directory lookup failed for ${params.slug}:`, err);
+    }
+    if (!basic) throw notFound();
     let shows: VenueShow[] = [];
     try {
-      shows = await getVenueShows({ data: venue.matchKeys });
+      shows = await getVenueShows({ data: [basic.key] });
     } catch (err) {
-      console.error(`venue shows load failed for ${params.slug}:`, err);
+      console.error(`directory venue shows load failed for ${params.slug}:`, err);
     }
-    return { venue, shows };
+    return { kind: "basic", basic, shows };
   },
   head: ({ loaderData }) => {
-    const v = loaderData?.venue;
-    if (!v) return {};
-    const title = `${v.name} — Seating, ADA Access, Set Times & Tickets | SF Venue Guide`;
-    const description = `${v.name} in ${v.neighborhood}, ${v.city}: wheelchair/ADA access, seating vs. standing, all-ages policy, when headliners go on, box office hours, parking, and more.`;
+    if (!loaderData) return {};
+    if (loaderData.kind === "curated") {
+      const v = loaderData.venue;
+      const title = `${v.name} — Seating, ADA Access, Set Times & Tickets | SF Venue Guide`;
+      const description = `${v.name} in ${v.neighborhood}, ${v.city}: wheelchair/ADA access, seating vs. standing, all-ages policy, when headliners go on, box office hours, parking, and more.`;
+      return {
+        meta: [
+          { title },
+          { name: "description", content: description },
+          { property: "og:title", content: `${v.name} — SF Venue Guide` },
+          { property: "og:description", content: description },
+          { property: "og:url", content: `${SITE_URL}/venues/${v.slug}` },
+          { property: "og:type", content: "website" },
+        ],
+        links: [{ rel: "canonical", href: `${SITE_URL}/venues/${v.slug}` }],
+      };
+    }
+    const b = loaderData.basic;
+    const title = `${b.name} — Upcoming Shows & Tickets | ${REGION_LABEL[b.region]} Venue`;
+    const description = `Upcoming live music shows at ${b.name} (${REGION_LABEL[b.region]}). See who's playing and find tickets.`;
     return {
       meta: [
         { title },
         { name: "description", content: description },
-        { property: "og:title", content: `${v.name} — SF Venue Guide` },
+        { property: "og:title", content: `${b.name} — Upcoming Shows` },
         { property: "og:description", content: description },
-        { property: "og:url", content: `${SITE_URL}/venues/${v.slug}` },
+        { property: "og:url", content: `${SITE_URL}/venues/${b.slug}` },
         { property: "og:type", content: "website" },
       ],
-      links: [{ rel: "canonical", href: `${SITE_URL}/venues/${v.slug}` }],
+      links: [{ rel: "canonical", href: `${SITE_URL}/venues/${b.slug}` }],
     };
   },
 });
@@ -46,7 +91,7 @@ function parseCapacity(capacity: string | null): number | undefined {
   return m ? Number(m[0]) : undefined;
 }
 
-function venueJsonLd(v: Venue) {
+function curatedJsonLd(v: Venue) {
   const cap = parseCapacity(v.capacity);
   const musicVenue: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -75,17 +120,31 @@ function venueJsonLd(v: Venue) {
     })),
   };
 
-  const breadcrumb = {
+  return [musicVenue, faqPage, breadcrumb(v.name, v.slug)];
+}
+
+function basicJsonLd(b: DirectoryVenue) {
+  const musicVenue = {
+    "@context": "https://schema.org",
+    "@type": "MusicVenue",
+    name: b.name,
+    url: `${SITE_URL}/venues/${b.slug}`,
+    areaServed: REGION_LABEL[b.region] + ", California",
+    address: { "@type": "PostalAddress", addressRegion: "CA", addressCountry: "US" },
+  };
+  return [musicVenue, breadcrumb(b.name, b.slug)];
+}
+
+function breadcrumb(name: string, slug: string) {
+  return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
       { "@type": "ListItem", position: 2, name: "Venues", item: `${SITE_URL}/venues` },
-      { "@type": "ListItem", position: 3, name: v.name, item: `${SITE_URL}/venues/${v.slug}` },
+      { "@type": "ListItem", position: 3, name, item: `${SITE_URL}/venues/${slug}` },
     ],
   };
-
-  return [musicVenue, faqPage, breadcrumb];
 }
 
 function formatShowDate(iso: string): string {
@@ -93,9 +152,9 @@ function formatShowDate(iso: string): string {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
-function ticketSearchUrl(v: Venue, show: VenueShow): string {
+function ticketSearchUrl(venueName: string, show: VenueShow): string {
   const headliner = show.bands[0] ?? "";
-  const q = `${headliner} ${v.name} ${show.show_date} tickets`;
+  const q = `${headliner} ${venueName} ${show.show_date} tickets`;
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 }
 
@@ -108,20 +167,129 @@ function FactPill({ icon, children }: { icon: React.ReactNode; children: React.R
   );
 }
 
+function UpcomingShows({ venueName, shows }: { venueName: string; shows: VenueShow[] }) {
+  if (shows.length === 0) {
+    return (
+      <p className="rounded-xl border border-dashed border-border/60 bg-card/30 p-5 text-sm text-muted-foreground">
+        No upcoming shows listed right now. Check the{" "}
+        <Link to="/" className="text-primary hover:underline">
+          full schedule
+        </Link>
+        .
+      </p>
+    );
+  }
+  return (
+    <ul className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/40">
+      {shows.map((s) => (
+        <li key={s.id} className="flex items-center gap-3 p-3 text-sm">
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground">
+            <Calendar className="h-3 w-3" /> {formatShowDate(s.show_date)}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-foreground">
+            <span className="font-semibold">{s.bands[0] ?? "TBA"}</span>
+            {s.bands.length > 1 && (
+              <span className="text-muted-foreground"> · {s.bands.slice(1).join(", ")}</span>
+            )}
+          </span>
+          {s.show_time && (
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.show_time}</span>
+          )}
+          <a
+            href={ticketSearchUrl(venueName, s)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 text-muted-foreground hover:text-primary"
+            aria-label="Find tickets"
+          >
+            <Ticket className="h-3.5 w-3.5" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function VenuePage() {
-  const { venue, shows } = Route.useLoaderData();
+  const data = Route.useLoaderData();
+  return data.kind === "curated" ? (
+    <CuratedVenue venue={data.venue} shows={data.shows} />
+  ) : (
+    <BasicVenue basic={data.basic} shows={data.shows} />
+  );
+}
+
+function BasicVenue({ basic, shows }: { basic: DirectoryVenue; shows: VenueShow[] }) {
+  return (
+    <div className="min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(basicJsonLd(basic)) }}
+      />
+      <header className="border-b border-border">
+        <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+          <Link
+            to="/venues"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3 w-3" /> All venues
+          </Link>
+          <h1 className="mt-2 font-display text-2xl font-semibold text-foreground sm:text-4xl">
+            {basic.name}
+          </h1>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <FactPill icon={<MapPin className="h-3 w-3" />}>{REGION_LABEL[basic.region]}</FactPill>
+            <a
+              href={basic.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/60 px-3 py-1 text-xs text-foreground transition hover:border-primary hover:text-primary"
+            >
+              <ExternalLink className="h-3 w-3" />
+              {basic.hasOfficialSite ? "Official site" : "Find this venue"}
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-4 py-8">
+        <h2 className="mb-3 font-display text-xl font-semibold text-foreground">
+          Upcoming shows at {basic.name}
+        </h2>
+        <UpcomingShows venueName={basic.name} shows={shows} />
+        <footer className="mt-10 border-t border-border/40 pt-5 text-xs text-muted-foreground">
+          Show data from{" "}
+          <a
+            href="http://www.foopee.com/punk/the-list/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-foreground hover:underline"
+          >
+            foopee.com
+          </a>
+          . A detailed guide for this venue is on the way.
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function CuratedVenue({ venue, shows }: { venue: Venue; shows: VenueShow[] }) {
   const faqs = venueFaqs(venue);
 
   return (
     <div className="min-h-screen">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(venueJsonLd(venue)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(curatedJsonLd(venue)) }}
       />
 
       <header className="border-b border-border">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-          <nav className="flex items-center gap-1 text-xs text-muted-foreground" aria-label="Breadcrumb">
+          <nav
+            className="flex items-center gap-1 text-xs text-muted-foreground"
+            aria-label="Breadcrumb"
+          >
             <Link to="/venues" className="inline-flex items-center gap-1 hover:text-foreground">
               <ArrowLeft className="h-3 w-3" /> All venues
             </Link>
@@ -158,63 +326,15 @@ function VenuePage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-8">
-        {/* Upcoming shows — fresh content pulled from the live schedule. */}
         <section className="mb-10">
           <h2 className="mb-3 font-display text-xl font-semibold text-foreground">
             Upcoming shows at {venue.name}
           </h2>
-          {shows.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border/60 bg-card/30 p-5 text-sm text-muted-foreground">
-              No upcoming shows listed right now. Check the{" "}
-              <Link to="/" className="text-primary hover:underline">
-                full weekly schedule
-              </Link>{" "}
-              or the{" "}
-              <a
-                href={venue.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
-                venue's calendar
-              </a>
-              .
-            </p>
-          ) : (
-            <ul className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/40">
-              {shows.map((s) => (
-                <li key={s.id} className="flex items-center gap-3 p-3 text-sm">
-                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-muted-foreground">
-                    <Calendar className="h-3 w-3" /> {formatShowDate(s.show_date)}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-foreground">
-                    <span className="font-semibold">{s.bands[0] ?? "TBA"}</span>
-                    {s.bands.length > 1 && (
-                      <span className="text-muted-foreground"> · {s.bands.slice(1).join(", ")}</span>
-                    )}
-                  </span>
-                  {s.show_time && (
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                      {s.show_time}
-                    </span>
-                  )}
-                  <a
-                    href={ticketSearchUrl(venue, s)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 text-muted-foreground hover:text-primary"
-                    aria-label="Find tickets"
-                  >
-                    <Ticket className="h-3.5 w-3.5" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <UpcomingShows venueName={venue.name} shows={shows} />
         </section>
 
-        {/* The good stuff: practical FAQ. Native <details> keeps answers in the
-            DOM (crawlable) while staying collapsible. */}
+        {/* Native <details> keeps answers in the DOM (crawlable) while staying
+            collapsible. */}
         <section className="mb-10">
           <h2 className="mb-3 font-display text-xl font-semibold text-foreground">
             {venue.name} — know before you go

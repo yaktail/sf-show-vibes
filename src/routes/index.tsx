@@ -10,6 +10,13 @@ import { ExternalLink, Pause, Play, RefreshCw, Sparkles, Ticket } from "lucide-r
 import { useSpotifyPlayer } from "@/components/spotify-player";
 import { SITE_URL } from "@/lib/seo";
 import { venueSlugForKey } from "@/lib/venues";
+import {
+  fixVenue,
+  venueKey,
+  venueSlug,
+  isSfVenue,
+  isEastBayVenue,
+} from "@/lib/venue-format";
 
 export const Route = createFileRoute("/")({
   component: SchedulePage,
@@ -59,91 +66,10 @@ const PRIORITY_VENUES = [
   "masonic",
 ];
 
-// Fix known foopee misspellings.
-const VENUE_FIXES: Record<string, string> = {
-  "castro theataer": "Castro Theatre",
-  "castro theater": "Castro Theatre",
-};
-
-function fixVenue(v: string): string {
-  // Split off the ", S.F." suffix, normalize the name part, recombine.
-  const m = v.match(/^(.*?)(,\s*s\.?\s*f\.?\s*)$/i);
-  const name = (m ? m[1] : v).trim();
-  const suffix = m ? m[2] : "";
-  const fix = VENUE_FIXES[name.toLowerCase()];
-  return (fix ?? name) + suffix;
-}
-
-function venueKey(v: string): string {
-  // Strip ", S.F." / ", SF" suffix and any street address, then lower-case.
-  return v
-    .toLowerCase()
-    .replace(/,.*$/, "")
-    .trim();
-}
-
 function priorityRank(venue: string): number {
   const k = venueKey(venue);
   const i = PRIORITY_VENUES.indexOf(k);
   return i === -1 ? PRIORITY_VENUES.length : i;
-}
-
-function isSfVenue(venue: string): boolean {
-  // foopee tags SF venues with ", S.F." / ", S.f." / ", SF" suffix.
-  return /,\s*s\.?\s*f\.?\s*$/i.test(venue) || /,\s*s\.?f\.?,/i.test(venue);
-}
-
-const EAST_BAY_CITIES = [
-  "oakland",
-  "berkeley",
-  "emeryville",
-  "alameda",
-  "richmond",
-  "el cerrito",
-  "san leandro",
-  "albany",
-  "hayward",
-];
-function isEastBayVenue(venue: string): boolean {
-  const lower = venue.toLowerCase();
-  return EAST_BAY_CITIES.some((c) =>
-    new RegExp(`,\\s*${c.replace(/\s+/g, "\\s+")}\\b`, "i").test(lower),
-  );
-}
-
-// Hardcoded URLs for venues we recognize. Keyed on venueKey (lowercased,
-// pre-comma chunk only). Unknown venues fall back to a Google search.
-const VENUE_URLS: Record<string, string> = {
-  "chapel": "https://www.thechapelsf.com",
-  "great american music hall": "https://gamh.com",
-  "cafe du nord": "https://cafedunord.com",
-  "independent": "https://www.theindependentsf.com",
-  "bottom of the hill": "https://www.bottomofthehill.com",
-  "masonic": "https://www.livenation.com/venue/KovZpZAEkkEA/the-masonic-events",
-  "fillmore": "https://www.thefillmore.com",
-  "warfield": "https://www.thewarfieldtheatre.com",
-  "regency ballroom": "https://www.theregencyballroom.com",
-  "bimbo's 365 club": "https://www.bimbos365club.com",
-  "castro theatre": "https://www.castrotheatre.com",
-  "knockout": "https://theknockoutsf.com",
-  "rickshaw stop": "https://rickshawstop.com",
-  "bottom of hill": "https://www.bottomofthehill.com",
-  "fox theater": "https://thefoxoakland.com",
-  "uc theatre": "https://www.theuctheatre.org",
-  "freight & salvage": "https://thefreight.org",
-  "freight and salvage": "https://thefreight.org",
-  "yoshi's": "https://yoshis.com",
-  "boom boom room": "https://www.boomboomroom.com",
-  "ivy room": "https://ivyroom.bar",
-  "uptown nightclub": "https://uptownnightclub.com",
-  "starline social club": "https://www.starlinesocialclub.com",
-  "stork club": "https://www.storkcluboakland.com",
-};
-
-function venueWebUrl(venue: string): string {
-  const key = venueKey(venue);
-  if (VENUE_URLS[key]) return VENUE_URLS[key];
-  return `https://www.google.com/search?q=${encodeURIComponent(fixVenue(venue))}`;
 }
 
 function ticketSearchUrl(show: WeekShow): string {
@@ -202,9 +128,9 @@ function eventsJsonLd(shows: WeekShow[]) {
   });
 }
 
-// Link a venue name to its internal venue guide page when we have one;
-// otherwise fall back to the external venue website. Internal links keep
-// crawlers on-site and pass authority to the venue pages.
+// Link a venue name to its internal venue page — the curated guide slug when we
+// have one, otherwise the auto-generated directory slug. Every venue in the
+// feed has a page, so this is always an internal link (keeps crawlers on-site).
 function VenueHeadingLink({
   venue,
   className,
@@ -214,18 +140,11 @@ function VenueHeadingLink({
   className?: string;
   children: React.ReactNode;
 }) {
-  const slug = venueSlugForKey(venueKey(venue));
-  if (slug) {
-    return (
-      <Link to="/venues/$slug" params={{ slug }} className={className}>
-        {children}
-      </Link>
-    );
-  }
+  const slug = venueSlugForKey(venueKey(venue)) ?? venueSlug(venue);
   return (
-    <a href={venueWebUrl(venue)} target="_blank" rel="noopener noreferrer" className={className}>
+    <Link to="/venues/$slug" params={{ slug }} className={className}>
       {children}
-    </a>
+    </Link>
   );
 }
 
@@ -475,7 +394,7 @@ function SchedulePage() {
 
   const [venueFilter, setVenueFilter] = useState<string>("all");
   const [region, setRegion] = useState<"all" | "sf" | "eastbay">("all");
-  const [viewMode, setViewMode] = useState<"cards" | "newsprint">("cards");
+  const [viewMode, setViewMode] = useState<"cards" | "newsprint">("newsprint");
 
   const venues = useMemo(() => {
     const set = new Set<string>();
@@ -523,13 +442,13 @@ function SchedulePage() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">
                 <Sparkles className="h-3 w-3 text-primary" />
-                this week in san francisco
+                the next four weeks · san francisco bay area
               </div>
               <h1 className="mt-2 font-display text-2xl font-semibold leading-tight text-foreground sm:text-4xl">
                 SF Live Music <span className="italic text-primary">This Week</span>
               </h1>
               <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-                Tap a band to preview a track. Sourced from{" "}
+                Four weeks of Bay Area shows — tap a band to preview a track. Sourced from{" "}
                 <a
                   href="http://www.foopee.com/punk/the-list/"
                   target="_blank"
