@@ -18,6 +18,7 @@ import {
   isSfVenue,
   isEastBayVenue,
 } from "@/lib/venue-format";
+import { scheduleStartDate, addDays } from "@/lib/schedule-window";
 
 export const Route = createFileRoute("/")({
   component: SchedulePage,
@@ -55,6 +56,17 @@ export const Route = createFileRoute("/")({
 function formatDateHeading(iso: string): string {
   const d = new Date(iso + "T00:00:00");
   return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+
+// "Jun 5–11" / "Jun 26 – Jul 2" for the week tabs.
+function weekRangeLabel(startStr: string, endStr: string): string {
+  const s = new Date(startStr + "T00:00:00");
+  const e = new Date(endStr + "T00:00:00");
+  const sMonth = s.toLocaleDateString("en-US", { month: "short" });
+  const eMonth = e.toLocaleDateString("en-US", { month: "short" });
+  return sMonth === eMonth
+    ? `${sMonth} ${s.getDate()}–${e.getDate()}`
+    : `${sMonth} ${s.getDate()} – ${eMonth} ${e.getDate()}`;
 }
 
 // Venues we always pin to the top of each day, in this order.
@@ -435,7 +447,30 @@ function SchedulePage() {
     return Array.from(map.entries());
   }, [data, venueFilter, region]);
 
-  const totalShows = grouped.reduce((n, [, s]) => n + s.length, 0);
+  // Four week buckets anchored to the Pacific schedule start (matches the
+  // server window). Tabs let you step through them one week at a time.
+  const weeks = useMemo(() => {
+    const start = scheduleStartDate();
+    return Array.from({ length: 4 }, (_, i) => {
+      const ws = addDays(start, i * 7);
+      const we = addDays(start, i * 7 + 6);
+      return { start: ws, end: we, label: weekRangeLabel(ws, we) };
+    });
+  }, []);
+  const [weekIndex, setWeekIndex] = useState(0);
+
+  const weekCounts = useMemo(
+    () =>
+      weeks.map((w) =>
+        grouped
+          .filter(([d]) => d >= w.start && d <= w.end)
+          .reduce((n, [, s]) => n + s.length, 0),
+      ),
+    [weeks, grouped],
+  );
+  const activeWeek = weeks[weekIndex];
+  const visibleGroups = grouped.filter(([d]) => d >= activeWeek.start && d <= activeWeek.end);
+  const shownCount = weekCounts[weekIndex] ?? 0;
 
   return (
     <div className="min-h-screen">
@@ -504,6 +539,37 @@ function SchedulePage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8">
+        {!isLoading && !error && grouped.length > 0 && (
+          <div className="mb-4 flex gap-1.5 overflow-x-auto rounded-2xl border border-border/60 bg-card/40 p-1.5 backdrop-blur">
+            {weeks.map((w, i) => (
+              <button
+                key={w.start}
+                type="button"
+                onClick={() => setWeekIndex(i)}
+                aria-pressed={weekIndex === i}
+                className={`flex shrink-0 flex-col items-center rounded-xl px-4 py-2 transition ${
+                  weekIndex === i
+                    ? "bg-primary text-primary-foreground"
+                    : weekCounts[i] === 0
+                      ? "text-muted-foreground/50 hover:text-muted-foreground"
+                      : "text-muted-foreground hover:bg-card/70 hover:text-foreground"
+                }`}
+              >
+                <span className="text-sm font-semibold">
+                  {i === 0 ? "This week" : i === 1 ? "Next week" : w.label}
+                </span>
+                <span
+                  className={`text-[11px] ${
+                    weekIndex === i ? "text-primary-foreground/80" : "text-muted-foreground"
+                  }`}
+                >
+                  {i < 2 ? `${w.label} · ` : ""}
+                  {weekCounts[i]} {weekCounts[i] === 1 ? "show" : "shows"}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-border/60 bg-card/40 p-3 backdrop-blur">
           <label className="pl-2 text-sm font-medium text-foreground" htmlFor="venue-filter">
             Venue
@@ -522,7 +588,7 @@ function SchedulePage() {
             </SelectContent>
           </Select>
           <span className="text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{totalShows}</span> shows
+            <span className="font-semibold text-foreground">{shownCount}</span> shows
           </span>
           <label className="ml-2 pl-2 text-sm font-medium text-foreground" htmlFor="region-filter">
             Area
@@ -580,8 +646,17 @@ function SchedulePage() {
           </div>
         )}
 
+        {!isLoading && !error && grouped.length > 0 && visibleGroups.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-border/60 bg-card/30 p-10 text-center backdrop-blur">
+            <p className="font-display text-lg text-foreground">No shows listed for this week yet.</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Try another week above, or check back as the schedule fills in.
+            </p>
+          </div>
+        )}
+
         <div className="space-y-10">
-          {grouped.map(([date, shows]) => (
+          {visibleGroups.map(([date, shows]) => (
             <section key={date}>
               <h2 className="sticky top-0 z-30 -mx-4 mb-4 flex items-baseline gap-3 border-b border-border/60 bg-background/85 px-4 py-3 font-display text-2xl font-bold backdrop-blur-md">
                 <span className="text-foreground">
