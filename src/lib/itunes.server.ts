@@ -24,12 +24,14 @@ export type PreviewMatch = {
   artist_name: string | null;
   store_url: string | null;
   preview_urls: string[];
+  artwork_url: string | null;
 };
 
 const EMPTY: PreviewMatch = {
   artist_name: null,
   store_url: null,
   preview_urls: [],
+  artwork_url: null,
 };
 
 function normalize(s: string): string {
@@ -49,7 +51,15 @@ type ITunesSong = {
   trackViewUrl?: string;
   artistViewUrl?: string;
   collectionViewUrl?: string;
+  artworkUrl100?: string;
 };
+
+// iTunes returns a 100x100 artwork URL; bump it to a larger square for hero
+// images by rewriting the size segment (e.g. .../100x100bb.jpg -> 600x600bb).
+function upscaleArtwork(url: string | undefined): string | null {
+  if (!url) return null;
+  return url.replace(/\/\d+x\d+bb\./, "/600x600bb.");
+}
 
 // Find the band on iTunes and return up to 8 playable preview URLs, in the
 // order iTunes ranks them (≈ relevance/popularity). We keep only songs whose
@@ -102,5 +112,6 @@ export async function findPreviewsForBand(bandName: string): Promise<PreviewMatc
     artist_name: first.artistName ?? null,
     store_url,
     preview_urls,
+    artwork_url: upscaleArtwork(first.artworkUrl100),
   };
 }

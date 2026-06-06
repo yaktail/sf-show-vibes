@@ -14,6 +14,7 @@ import {
   fixVenue,
   venueKey,
   venueSlug,
+  artistSlug,
   isSfVenue,
   isEastBayVenue,
 } from "@/lib/venue-format";
@@ -200,13 +201,15 @@ function BandRow({
         </a>
       )}
       <div className="min-w-0 flex-1">
-        <span
-          className={`block truncate font-medium ${
+        <Link
+          to="/artists/$slug"
+          params={{ slug: artistSlug(band) }}
+          className={`block truncate font-medium hover:underline ${
             isHeadliner ? "text-base font-semibold" : "text-sm"
           } ${isCurrent ? "text-primary" : "text-foreground"}`}
         >
           {band}
-        </span>
+        </Link>
         {isHeadliner && (
           <span className="text-[10px] uppercase tracking-widest text-primary/80">
             Headliner
@@ -320,7 +323,13 @@ function NewsprintRow({ show }: { show: WeekShow }) {
       </td>
       <td className="py-1 pr-3 text-sm">
         <span className="inline-flex items-center gap-1.5">
-          <span className="font-semibold text-foreground">{headliner}</span>
+          <Link
+            to="/artists/$slug"
+            params={{ slug: artistSlug(headliner) }}
+            className="font-semibold text-foreground hover:text-primary hover:underline"
+          >
+            {headliner}
+          </Link>
           <a
             href={track?.store_url ?? `https://music.apple.com/us/search?term=${encodeURIComponent(headliner)}`}
             target="_blank"
@@ -463,6 +472,12 @@ function SchedulePage() {
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <Link
+                to="/artists"
+                className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
+              >
+                Artists →
+              </Link>
               <Link
                 to="/venues"
                 className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"

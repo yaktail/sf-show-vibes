@@ -14,7 +14,9 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as FestivalsRouteImport } from './routes/festivals'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as VenuesIndexRouteImport } from './routes/venues.index'
+import { Route as ArtistsIndexRouteImport } from './routes/artists.index'
 import { Route as VenuesSlugRouteImport } from './routes/venues.$slug'
+import { Route as ArtistsSlugRouteImport } from './routes/artists.$slug'
 import { Route as ApiPublicCronRefreshRouteImport } from './routes/api/public/cron/refresh'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -42,9 +44,19 @@ const VenuesIndexRoute = VenuesIndexRouteImport.update({
   path: '/venues/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArtistsIndexRoute = ArtistsIndexRouteImport.update({
+  id: '/artists/',
+  path: '/artists/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VenuesSlugRoute = VenuesSlugRouteImport.update({
   id: '/venues/$slug',
   path: '/venues/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArtistsSlugRoute = ArtistsSlugRouteImport.update({
+  id: '/artists/$slug',
+  path: '/artists/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCronRefreshRoute = ApiPublicCronRefreshRouteImport.update({
@@ -58,7 +70,9 @@ export interface FileRoutesByFullPath {
   '/festivals': typeof FestivalsRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/artists/$slug': typeof ArtistsSlugRoute
   '/venues/$slug': typeof VenuesSlugRoute
+  '/artists/': typeof ArtistsIndexRoute
   '/venues/': typeof VenuesIndexRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
@@ -67,7 +81,9 @@ export interface FileRoutesByTo {
   '/festivals': typeof FestivalsRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/artists/$slug': typeof ArtistsSlugRoute
   '/venues/$slug': typeof VenuesSlugRoute
+  '/artists': typeof ArtistsIndexRoute
   '/venues': typeof VenuesIndexRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
@@ -77,7 +93,9 @@ export interface FileRoutesById {
   '/festivals': typeof FestivalsRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/artists/$slug': typeof ArtistsSlugRoute
   '/venues/$slug': typeof VenuesSlugRoute
+  '/artists/': typeof ArtistsIndexRoute
   '/venues/': typeof VenuesIndexRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
@@ -88,7 +106,9 @@ export interface FileRouteTypes {
     | '/festivals'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/artists/$slug'
     | '/venues/$slug'
+    | '/artists/'
     | '/venues/'
     | '/api/public/cron/refresh'
   fileRoutesByTo: FileRoutesByTo
@@ -97,7 +117,9 @@ export interface FileRouteTypes {
     | '/festivals'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/artists/$slug'
     | '/venues/$slug'
+    | '/artists'
     | '/venues'
     | '/api/public/cron/refresh'
   id:
@@ -106,7 +128,9 @@ export interface FileRouteTypes {
     | '/festivals'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/artists/$slug'
     | '/venues/$slug'
+    | '/artists/'
     | '/venues/'
     | '/api/public/cron/refresh'
   fileRoutesById: FileRoutesById
@@ -116,7 +140,9 @@ export interface RootRouteChildren {
   FestivalsRoute: typeof FestivalsRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ArtistsSlugRoute: typeof ArtistsSlugRoute
   VenuesSlugRoute: typeof VenuesSlugRoute
+  ArtistsIndexRoute: typeof ArtistsIndexRoute
   VenuesIndexRoute: typeof VenuesIndexRoute
   ApiPublicCronRefreshRoute: typeof ApiPublicCronRefreshRoute
 }
@@ -158,11 +184,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VenuesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/artists/': {
+      id: '/artists/'
+      path: '/artists'
+      fullPath: '/artists/'
+      preLoaderRoute: typeof ArtistsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/venues/$slug': {
       id: '/venues/$slug'
       path: '/venues/$slug'
       fullPath: '/venues/$slug'
       preLoaderRoute: typeof VenuesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/artists/$slug': {
+      id: '/artists/$slug'
+      path: '/artists/$slug'
+      fullPath: '/artists/$slug'
+      preLoaderRoute: typeof ArtistsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/refresh': {
@@ -180,7 +220,9 @@ const rootRouteChildren: RootRouteChildren = {
   FestivalsRoute: FestivalsRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ArtistsSlugRoute: ArtistsSlugRoute,
   VenuesSlugRoute: VenuesSlugRoute,
+  ArtistsIndexRoute: ArtistsIndexRoute,
   VenuesIndexRoute: VenuesIndexRoute,
   ApiPublicCronRefreshRoute: ApiPublicCronRefreshRoute,
 }

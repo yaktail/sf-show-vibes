@@ -2,14 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL } from "@/lib/seo";
 import { VENUES } from "@/lib/venues";
 import { listDirectoryVenues } from "@/lib/venue.functions";
+import { listUpcomingArtists } from "@/lib/artist.functions";
 
 type Entry = { path: string; changefreq: string; priority: string };
 
 // Static routes + one entry per curated venue guide. The long-tail directory
-// venues are appended at request time from the live feed.
+// venues and the artists currently playing are appended at request time from
+// the live feed.
 const STATIC_ROUTES: Entry[] = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/venues", changefreq: "weekly", priority: "0.8" },
+  { path: "/artists", changefreq: "daily", priority: "0.7" },
   { path: "/festivals", changefreq: "weekly", priority: "0.7" },
   ...VENUES.map((v) => ({
     path: `/venues/${v.slug}`,
@@ -41,19 +44,22 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        let routes = STATIC_ROUTES;
+        const routes = [...STATIC_ROUTES];
         try {
           const directory = await listDirectoryVenues();
-          routes = [
-            ...STATIC_ROUTES,
-            ...directory.map((d) => ({
-              path: `/venues/${d.slug}`,
-              changefreq: "weekly",
-              priority: "0.5",
-            })),
-          ];
+          for (const d of directory) {
+            routes.push({ path: `/venues/${d.slug}`, changefreq: "weekly", priority: "0.5" });
+          }
         } catch (err) {
-          console.error("sitemap directory fetch failed, serving static routes:", err);
+          console.error("sitemap directory fetch failed:", err);
+        }
+        try {
+          const artists = await listUpcomingArtists();
+          for (const a of artists) {
+            routes.push({ path: `/artists/${a.slug}`, changefreq: "weekly", priority: "0.5" });
+          }
+        } catch (err) {
+          console.error("sitemap artists fetch failed:", err);
         }
         return new Response(buildSitemap(routes), {
           headers: {

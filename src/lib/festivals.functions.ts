@@ -162,7 +162,7 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
 
   const { data: existing } = await supabaseAdmin
     .from("band_tracks")
-    .select("band_name, preview_urls, artist_name, checked_at")
+    .select("band_name, preview_urls, artist_name, artwork_url, checked_at")
     .in("band_name", allBands);
   const have = new Map((existing ?? []).map((b) => [b.band_name, b]));
   const staleCutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString();
@@ -172,6 +172,7 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
     if (!row) return true;
     if (!row.preview_urls?.length) return true;
     if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
+    if (!row.artwork_url) return true; // backfill artwork for artist pages
     return row.checked_at < staleCutoff;
   });
 
@@ -202,6 +203,7 @@ export async function runFestivalEnrichment(): Promise<{ enriched: number }> {
       artist_name: match.artist_name,
       store_url: match.store_url,
       preview_urls: match.preview_urls,
+      artwork_url: match.artwork_url,
       checked_at: new Date().toISOString(),
     });
     enriched++;

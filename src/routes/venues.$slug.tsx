@@ -7,7 +7,7 @@ import {
   type VenueShow,
   type DirectoryVenue,
 } from "@/lib/venue.functions";
-import { REGION_LABEL } from "@/lib/venue-format";
+import { REGION_LABEL, artistSlug } from "@/lib/venue-format";
 import { SITE_URL } from "@/lib/seo";
 
 type CuratedData = { kind: "curated"; venue: Venue; shows: VenueShow[] };
@@ -193,7 +193,17 @@ function UpcomingShows({ venueName, shows }: { venueName: string; shows: VenueSh
             <Calendar className="h-3 w-3" /> {formatShowDate(s.show_date)}
           </span>
           <span className="min-w-0 flex-1 truncate text-foreground">
-            <span className="font-semibold">{s.bands[0] ?? "TBA"}</span>
+            {s.bands[0] ? (
+              <Link
+                to="/artists/$slug"
+                params={{ slug: artistSlug(s.bands[0]) }}
+                className="font-semibold hover:text-primary hover:underline"
+              >
+                {s.bands[0]}
+              </Link>
+            ) : (
+              <span className="font-semibold">TBA</span>
+            )}
             {s.bands.length > 1 && (
               <span className="text-muted-foreground"> · {s.bands.slice(1).join(", ")}</span>
             )}

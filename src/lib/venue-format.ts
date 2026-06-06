@@ -30,12 +30,23 @@ export function displayVenueName(v: string): string {
   return fixVenue(v).replace(/,.*$/, "").trim();
 }
 
-// URL-safe slug derived from the venue key. Deterministic so links are stable.
-export function venueSlug(v: string): string {
-  return venueKey(v)
+// Generic URL-safe slug. Deterministic so links are stable.
+export function slugify(s: string): string {
+  return s
+    .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+// URL-safe slug derived from the venue key.
+export function venueSlug(v: string): string {
+  return slugify(venueKey(v));
+}
+
+// URL-safe slug for an artist/band name.
+export function artistSlug(name: string): string {
+  return slugify(name);
 }
 
 export function isSfVenue(venue: string): boolean {

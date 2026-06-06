@@ -69,7 +69,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
     if (uniqueBands.length) {
       const { data: existing } = await supabaseAdmin
         .from("band_tracks")
-        .select("band_name, checked_at, preview_urls, artist_name")
+        .select("band_name, checked_at, preview_urls, artist_name, artwork_url")
         .in("band_name", uniqueBands);
       const existingMap = new Map(
         (existing ?? []).map((b) => [b.band_name, b]),
@@ -80,6 +80,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         if (!row.preview_urls || row.preview_urls.length === 0) return true; // retry misses / backfill
         // Re-enrich rows where the saved artist isn't actually this band.
         if (!row.artist_name || norm(row.artist_name) !== norm(b)) return true;
+        if (!row.artwork_url) return true; // backfill artwork for artist pages
         return row.checked_at < staleCutoff;
       });
       let rateLimited = false;
@@ -112,6 +113,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
           artist_name: match.artist_name,
           store_url: match.store_url,
           preview_urls: match.preview_urls,
+          artwork_url: match.artwork_url,
           checked_at: new Date().toISOString(),
         });
         enriched++;
