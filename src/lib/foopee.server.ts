@@ -1,6 +1,8 @@
 // Parses foopee.com "The List" — Steve Koepke's SF Bay Area concert guide.
 // HTML is plain and stable for decades. We use regex parsing.
 
+import { addDays } from "@/lib/schedule-window";
+
 const BASE = "http://www.foopee.com/punk/the-list/";
 const MONTHS: Record<string, number> = {
   jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
@@ -174,10 +176,13 @@ export async function scrapeWeekPage(url: string, today = new Date()): Promise<P
 
 // Scrape every foopee week page overlapping [today, today+daysAhead] and
 // return the shows within that window. daysAhead defaults to 6 (one week);
-// the refresh job passes 27 to pull four weeks.
+// the refresh job passes 27 to pull four weeks. Pass startStr (YYYY-MM-DD) to
+// anchor the date filter to a specific day (e.g. Pacific today); otherwise it
+// derives the start from `today`. Comparison is lexicographic on the ISO date.
 export async function scrapeCurrentWeek(
   today = new Date(),
   daysAhead = 6,
+  startStr?: string,
 ): Promise<ParsedShow[]> {
   const urls = await getCurrentWeekPageUrls(today, daysAhead);
   const all: ParsedShow[] = [];
@@ -185,11 +190,11 @@ export async function scrapeCurrentWeek(
     const shows = await scrapeWeekPage(u, today);
     all.push(...shows);
   }
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const end = new Date(start);
-  end.setDate(end.getDate() + daysAhead);
-  return all.filter((s) => {
-    const d = new Date(s.show_date + "T00:00:00");
-    return d >= start && d <= end;
-  });
+  const start =
+    startStr ??
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
+      today.getDate(),
+    ).padStart(2, "0")}`;
+  const end = addDays(start, daysAhead);
+  return all.filter((s) => s.show_date >= start && s.show_date <= end);
 }

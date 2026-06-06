@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runRefresh } from "@/lib/refresh.server";
+import { scheduleStartDate, addDays, SCHEDULE_DAYS_AHEAD } from "@/lib/schedule-window";
 
 type TrackRow = {
   artist_name: string | null;
@@ -35,13 +36,10 @@ const EMPTY_TRACK: TrackRow = {
 // (src/lib/cron.server.ts) so page visits never call any API — the browser
 // only ever plays already-cached static preview files.
 export const getThisWeek = createServerFn({ method: "GET" }).handler(async (): Promise<WeekData> => {
-  const today = new Date();
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const end = new Date(start);
-  // Four weeks ahead (today + 27), matching the refresh window.
-  end.setDate(end.getDate() + 27);
-  const startStr = start.toISOString().slice(0, 10);
-  const endStr = end.toISOString().slice(0, 10);
+  // Pacific-time window: today's shows stay visible until 10pm Pacific, then
+  // roll to tomorrow. Four weeks ahead.
+  const startStr = scheduleStartDate();
+  const endStr = addDays(startStr, SCHEDULE_DAYS_AHEAD);
 
   const { data: shows, error } = await supabaseAdmin
     .from("shows")

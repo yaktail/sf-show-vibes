@@ -1,10 +1,9 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { scrapeCurrentWeek } from "@/lib/foopee.server";
 import { findPreviewsForBand, ITunesRateLimitedError } from "@/lib/itunes.server";
+import { pacificToday, addDays, SCHEDULE_DAYS_AHEAD } from "@/lib/schedule-window";
 
 const STALE_DAYS = 30;
-// How far ahead to scrape and store, in days. 27 = four weeks (today + 27).
-const DAYS_AHEAD = 27;
 
 export async function runRefresh(): Promise<{ ok: true; shows: number; enriched: number }> {
   const { data: run, error: runErr } = await supabaseAdmin
@@ -15,14 +14,13 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
   if (runErr || !run) throw runErr ?? new Error("could not create scrape_run");
 
   try {
-    const today = new Date();
-    const shows = await scrapeCurrentWeek(today, DAYS_AHEAD);
-
-    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const end = new Date(start);
-    end.setDate(end.getDate() + DAYS_AHEAD);
-    const startStr = start.toISOString().slice(0, 10);
-    const endStr = end.toISOString().slice(0, 10);
+    // Scrape/store window anchored to Pacific today (no 10pm cutoff — today's
+    // rows stay in the DB through the whole Pacific day; the display query
+    // applies the 10pm rollover).
+    const startStr = pacificToday();
+    const endStr = addDays(startStr, SCHEDULE_DAYS_AHEAD);
+    const anchor = new Date(startStr + "T12:00:00Z");
+    const shows = await scrapeCurrentWeek(anchor, SCHEDULE_DAYS_AHEAD, startStr);
 
     await supabaseAdmin
       .from("shows")

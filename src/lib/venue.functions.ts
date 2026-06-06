@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isCuratedKey } from "@/lib/venues";
+import { scheduleStartDate } from "@/lib/schedule-window";
 import {
   venueKey,
   venueSlug,
@@ -37,7 +38,7 @@ export type DirectoryVenue = {
 export const getVenueShows = createServerFn({ method: "GET" })
   .inputValidator((matchKeys: string[]) => matchKeys)
   .handler(async ({ data: matchKeys }): Promise<VenueShow[]> => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = scheduleStartDate();
     const { data: rows, error } = await supabaseAdmin
       .from("shows")
       .select("id, show_date, venue, bands, show_time, price, age")
@@ -62,7 +63,7 @@ export const getVenueShows = createServerFn({ method: "GET" })
 // long tail of Bay Area rooms. Each gets a lean auto-generated venue page.
 // Plain async fn so server routes (e.g. the sitemap) can call it directly.
 export async function listDirectoryVenues(): Promise<DirectoryVenue[]> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = scheduleStartDate();
   const { data: rows, error } = await supabaseAdmin
     .from("shows")
     .select("venue, show_date")
