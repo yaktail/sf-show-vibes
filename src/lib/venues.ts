@@ -741,6 +741,298 @@ export const VENUES: Venue[] = [
     ],
     lastVerified: "2026-06-05",
   },
+  {
+    slug: "cornerstone-berkeley",
+    name: "Cornerstone Berkeley",
+    matchKeys: ["cornerstone"],
+    website: "https://cornerstoneberkeley.com",
+    address: "2367 Shattuck Ave, Berkeley, CA 94704",
+    neighborhood: "Downtown Berkeley",
+    city: "Berkeley",
+    capacity: "~500+ (main room)",
+    agePolicyShort: "All ages (bar 21+ after 10pm)",
+    blurb:
+      "A modern ~13,000 sq ft Downtown Berkeley craft-beer hall, restaurant, and music venue with a big patio and games — pro JBL sound and a wide booking range, three blocks from BART.",
+    facts: {
+      ada: "ADA and special seating is arranged by request — email cornerstoneberkeley@gmail.com at least 24–48 hours before the show (don't call for special requests), and staff set up early entry once confirmed. The room has a mezzanine with seated sightlines. Specific wheelchair-entrance and accessible-restroom details aren't published online, so confirm by email.",
+      seating:
+        "Mostly first-come standing room with limited bench seating along the walls and in the mezzanine. To get a seat, arrive early or request ADA/special seating in advance by email.",
+      age: "All ages unless a show states otherwise (6+ for all-ages shows). On Thursday–Saturday nights the restaurant, bar, and beer garden turn 21+ after 10pm.",
+      setTimes:
+        "Doors are typically about an hour before showtime, but times vary by event and are listed per show. The restaurant and beer hall are open daily from 11:30am to late.",
+      boxOffice:
+        "The box office at the 2110 Durant Ave entrance opens about an hour before doors (cash and cards); advance tickets are via TIXR online or at the bar during business hours. No stated in-person fee waiver.",
+      drinks:
+        "Full bars — 8 beers on tap in the music room and 42 craft taps plus spirits and cocktails in the Shattuck beer hall. In/out privileges for most shows (re-enter through the restaurant side during sets). Coat check available; earplugs sold at the bar.",
+      parking:
+        "Ample street parking plus nearby lots; about 3.5 blocks from Downtown Berkeley BART.",
+      vip: "A VIP mezzanine with elevated sightlines over the main stage, offered on applicable shows.",
+      notable:
+        "A modern Downtown Berkeley complex (~13,000 sq ft) combining a craft-beer hall, American-kitchen restaurant, and music venue, with a large patio (fire pits, community tables) and games when no event is on. Professional JBL line-array sound; books rock, hip-hop, reggae, metal, tribute, and comedy.",
+    },
+    sources: [
+      "https://cornerstoneberkeley.com/venue",
+      "https://cornerstoneberkeley.com/faq",
+      "https://cornerstoneberkeley.com/events",
+      "https://www.jambase.com/venue/cornerstone-3",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "sweetwater-music-hall",
+    name: "Sweetwater Music Hall",
+    matchKeys: ["sweetwater", "sweetwater music hall"],
+    website: "https://sweetwatermusichall.org",
+    address: "19 Corte Madera Ave, Mill Valley, CA 94941",
+    neighborhood: "Downtown Mill Valley (Marin)",
+    city: "Mill Valley",
+    capacity: "~300",
+    agePolicyShort: "Varies: all ages or 21+",
+    blurb:
+      "An iconic ~300-cap Marin nonprofit venue descended from the original 1972 Sweetwater (Jerry Garcia, Bob Weir, Van Morrison) — full bar, a farm-to-table cafe, and a patio in downtown Mill Valley.",
+    facts: {
+      ada: "Wheelchair accessible — the cafe, music hall, and restrooms are all accessible. Request wheelchair seating or other accommodations by emailing boxoffice@sweetwatermusichall.org as soon as you buy your ticket; ADA seats are limited, so it's not fully guaranteed, but the venue will do its best.",
+      seating:
+        "General-admission shows are mostly standing room — a seat is never guaranteed at a GA show, though limited first-come seating may exist. Some shows are sold as reserved/seated, so check the event. Arrive at doors for the best shot at a seat.",
+      age: "Varies by show — most are all ages (no babes in arms) unless noted, and some are 21+. Everyone needs a ticket and checks in at Will Call for an age wristband.",
+      setTimes:
+        "Doors and Will Call typically open an hour before showtime (often 7pm for an 8pm show; some shows have earlier 5–6pm doors). Exact headliner and end times vary by event.",
+      boxOffice:
+        "Will Call opens at door time. Contact boxoffice@sweetwatermusichall.org or 415-388-3850. There's no official confirmation that buying in person avoids fees.",
+      drinks:
+        "Full bar with craft cocktails (the signature 'Rock & Rye') plus the Rock & Rye Cafe serving locally sourced food (open until 9pm on show nights) and a weatherproofed patio. Re-entry and coat-check policies aren't published — confirm with the venue.",
+      parking:
+        "Ample parking in downtown Mill Valley public lots (the venue asks you to avoid residential Bayview and Lovell Aves). There's no BART in Marin — Marin Transit and Golden Gate Transit buses serve Mill Valley.",
+      vip: null,
+      notable:
+        "Descended from the original Sweetwater (1972), which hosted Jerry Garcia, Bob Weir, Santana, Van Morrison, and Bonnie Raitt. The original closed in 2007; this 300-cap hall opened in 2012 (investors included Bob Weir) and now runs as a 501(c)(3) nonprofit.",
+    },
+    sources: [
+      "https://sweetwatermusichall.org/frequently-asked-questions/",
+      "https://sweetwatermusichall.org/history/",
+      "https://sweetwatermusichall.org/restaurant/",
+      "https://sweetwatermusichall.org/events/",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "ashkenaz",
+    name: "Ashkenaz",
+    matchKeys: ["ashkenaz"],
+    website: "https://www.ashkenaz.com",
+    address: "1317 San Pablo Ave, Berkeley, CA 94702",
+    neighborhood: "West Berkeley",
+    city: "Berkeley",
+    capacity: "~300",
+    agePolicyShort: "All ages",
+    blurb:
+      "A nonprofit world-music and dance community center founded in 1973 and a Berkeley Landmark — a big wooden dance floor, an all-ages mission, and most shows paired with a dance lesson.",
+    facts: {
+      ada: "Wheelchair accessible via an ADA ramp to the left of the main door; staff then help find a suitable space. Arrange specific accommodations by calling 510-525-5099 or emailing ashkenaz@ashkenaz.com at least 72 hours ahead. Accessible-restroom and ADA-viewing specifics aren't published — confirm directly.",
+      seating:
+        "A standing/dance venue built around a large wooden dance floor — most events include a dance lesson. Limited perimeter and cafe seating; not reserved. For a seat, arrive early and use the cafe or edge tables.",
+      age: "All ages, all the time. Kids 12 and under are admitted free unless otherwise noted.",
+      setTimes:
+        "Door and set times vary by event, and many shows include a dance lesson 30–60 minutes before the band. Check each event listing for that night's times.",
+      boxOffice:
+        "Box office at 1317 San Pablo Ave (510-525-5099), open Tue–Sat 10am–5pm. Buying in person doesn't fully avoid fees — a small service charge applies — but the venue keeps more of an in-person or door purchase.",
+      drinks:
+        "An on-site bar and cafe serves mostly organic vegetarian food, beer (bottle and draft), wine, and non-alcoholic drinks — alcohol-light and family-friendly, in keeping with its nonprofit mission. No re-entry without a hand stamp from the front desk.",
+      parking:
+        "Street parking plus a lot across the street usually open after 9pm — arrive early, as West Berkeley parking is tight. AC Transit 12 and 72/72M/72R stop near San Pablo & Gilman; the nearest BART is North Berkeley (~1 mile).",
+      vip: null,
+      notable:
+        "Founded in 1973 by activist David Nadel, with a façade resembling an Eastern European synagogue and designated a Berkeley Landmark. Programming spans African, Balkan, Brazilian, Cajun/Zydeco, Caribbean, Middle Eastern, reggae, and American roots — most shows pair live music with a dance lesson.",
+    },
+    sources: [
+      "https://www.ashkenaz.com/",
+      "https://www.ashkenaz.com/ticket-info",
+      "https://www.ashkenaz.com/accessibility",
+      "https://en.wikipedia.org/wiki/Ashkenaz_(music_venue)",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "brick-and-mortar",
+    name: "Brick & Mortar Music Hall",
+    matchKeys: ["brick & mortar", "brick and mortar", "brick & mortar music hall"],
+    website: "https://www.brickandmortarmusic.com",
+    address: "1710 Mission St, San Francisco, CA 94103",
+    neighborhood: "Mission District (at 13th St)",
+    city: "San Francisco",
+    capacity: "~250",
+    agePolicyShort: "Varies: all ages or 21+",
+    blurb:
+      "A ~250-cap independent club at Mission & 13th, open since 2011 in the former Coda jazz space — an eclectic 300+-shows-a-year calendar and a go-to for catching new acts.",
+    facts: {
+      ada: "Accessibility is handled by request rather than published specs — send ADA requests at least a day or two ahead to info@brickandmortarmusic.org or call 415-817-1479. Specific wheelchair-entrance, restroom, and viewing details aren't published, so contact the venue in advance to arrange accommodations.",
+      seating:
+        "A standing-room general-admission club at its core, with some limited first-come seating behind the floor and a small raised platform at the back on some shows. No reserved seating — arrive early for any seats.",
+      age: "Varies by show — most are all ages (6+, everyone needs a ticket), some are 21+. At all-ages shows, anyone under 21 pays an extra $5 at the door (cash or Venmo).",
+      setTimes:
+        "Varies by event — typically doors about an hour before showtime (common patterns are doors 7pm/show 8pm or doors 8pm/show 9pm). Headliner and end times depend on the bill.",
+      boxOffice:
+        "No staffed standalone box office — tickets are sold online (the venue site / TicketWeb), with any remaining sold at the door (cash and Venmo). No clear in-person fee savings.",
+      drinks:
+        "Full bar (cash, major cards, and Apple Pay). No bag or coat check. Re-entry isn't published — assume none unless confirmed at the door.",
+      parking:
+        "No onsite parking, and street parking is limited at peak. The nearest paid lot is Zenanli (344 14th St). 16th St Mission BART is walkable; Muni 14/14R/49/7 stop nearby.",
+      vip: null,
+      notable:
+        "Opened in 2011 in the former Coda jazz space, it's one of the few remaining independently owned SF music venues — an eclectic 300+-shows-a-year calendar (indie, funk, soul, jazz, rock, hip-hop, brass) known for discovering new acts.",
+    },
+    sources: [
+      "https://www.brickandmortarmusic.com/",
+      "https://www.brickandmortarmusic.com/general-info/",
+      "https://www.timeout.com/san-francisco/things-to-do/brick-and-mortar-music-hall",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "the-midway",
+    name: "The Midway",
+    matchKeys: ["midway"],
+    website: "https://themidwaysf.com",
+    address: "900 Marin St, San Francisco, CA 94124",
+    neighborhood: "Dogpatch",
+    city: "San Francisco",
+    capacity: "~2,500 standing",
+    agePolicyShort: "Varies; many shows 21+",
+    blurb:
+      "A sprawling 40,000 sq ft Dogpatch creative complex — nightclub, concerts (EDM, hip-hop, top 40), galleries, and a café — hosting major touring DJs and artists, a block from Muni Metro.",
+    facts: {
+      ada: "Described as ADA-compliant with a wheelchair-accessible entrance. Specifics on accessible restrooms, ADA viewing, and the request process aren't confirmed on a primary source — contact the venue directly to arrange accommodations.",
+      seating:
+        "Primarily a standing-room club/event space; some events are seated or have reserved table areas. For a seat or table, book VIP/bottle service or attend a seated event — check the listing.",
+      age: "Varies by event — many club and concert nights are 21+, some are all ages, and the on-site gallery and café are all-ages. Valid government photo ID required.",
+      setTimes:
+        "Hours vary by event — typically evening doors (often ~8–9pm for club nights) with late-night DJ/headliner sets running into the early morning. Check each listing.",
+      boxOffice:
+        "Tickets online (primarily Tixr, plus AXS/Ticketmaster for some shows) and at the door or lobby kiosks. Online tickets carry fees; all sales final unless an event is cancelled.",
+      drinks:
+        "Full bar. Re-entry isn't stated and varies by event — assume none unless noted.",
+      parking:
+        "Street parking nearby (Dogpatch has metered and time-limited blocks) plus bike parking. About a block from Muni Metro T Third (23rd Street station).",
+      vip: "VIP and bottle-service tables and guest-list options are available (via the venue or apps like Discotech); table minimums vary by event.",
+      notable:
+        "A 40,000 sq ft Dogpatch creative complex blending nightclub, concerts (EDM, hip-hop, top 40), art galleries, workshops, and a café — hosting major touring DJs and artists.",
+    },
+    sources: [
+      "https://themidwaysf.com/venue/",
+      "https://themidwaysf.com/connect/faq/",
+      "https://www.tixr.com/groups/midwaysf",
+      "https://discotech.me/san-francisco/the-midway/",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "great-northern",
+    name: "Great Northern",
+    matchKeys: ["great northern"],
+    website: "https://www.thegreatnorthernsf.com",
+    address: "119 Utah St, San Francisco, CA 94103",
+    neighborhood: "SoMa / Showplace Square",
+    city: "San Francisco",
+    capacity: "~500–700",
+    agePolicyShort: "Typically 21+",
+    blurb:
+      "An upscale art-deco SoMa nightclub from the Monarch/Pawn Shop team — 30-ft ceilings, a high-end Void Audio system, and programming that leans underground electronic plus live music.",
+    facts: {
+      ada: "Reported wheelchair accessible — an accessible entrance, an elevator to the mezzanine, and accessible restroom stalls (per a third-party nightlife guide, not the venue's own site). Confirm specifics and arrange accommodations by contacting the venue directly.",
+      seating:
+        "Mostly a standing nightclub with an open dance floor. Seating and tables are on the mezzanine balcony (VIP tables and perches overlooking the stage) — reserve a VIP table or bottle service for a guaranteed seat.",
+      age: "Typically 21+ (ID checked at entry). Some events may differ — verify the listing.",
+      setTimes:
+        "Typically open ~9–10pm to 2–3am on Fridays and Saturdays, with occasional weeknight events and late-night sets. Exact times vary by event.",
+      boxOffice:
+        "Tickets sold online in advance (Eventbrite, AXS, Ticket Fairy, and the venue); advance purchase grants guaranteed entry. Door sales depend on the event; online tickets carry fees.",
+      drinks:
+        "Two full bars with an extensive cocktail list (reputedly cheaper than many SF clubs); no food. No re-entry — if you leave, you can't return.",
+      parking:
+        "Ample street parking in the SoMa/Design District. Near the 101 and 16th St/Division; Muni 22 and 33 are nearby, and 16th St Mission BART is roughly a 15-minute walk.",
+      vip: "VIP bottle service and mezzanine VIP tables/lounges are available — book ahead (bottleservice@thegreatnorthernsf.com); minimums vary by event.",
+      notable:
+        "An upscale art-deco 'FutureDeco' nightclub from the team behind Monarch and The Pawn Shop — 30-ft ceilings, chandeliers, LED projections, aerial performers, and a high-end Void Audio system. Programming leans underground electronic plus live music.",
+    },
+    sources: [
+      "https://www.thegreatnorthernsf.com/",
+      "https://www.thegreatnorthernsf.com/bottle-service",
+      "https://discotech.me/san-francisco/great-northern/",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "el-rio",
+    name: "El Rio",
+    matchKeys: ["el rio"],
+    website: "https://www.elriosf.com",
+    address: "3158 Mission St, San Francisco, CA 94110",
+    neighborhood: "Mission District",
+    city: "San Francisco",
+    capacity: null,
+    agePolicyShort: "21+",
+    blurb:
+      "A beloved queer Mission neighborhood bar (1978) and SF Legacy Business famous for its big leafy back patio — drag, DJs, live bands, and the 30+-year Salsa Sundays dance party.",
+    facts: {
+      ada: "Partially accessible: the entrance and most of the club, including the back deck, are wheelchair accessible, but the yard is not, and there are high lips on the doors to the patio. One full ADA restroom is in the live room by the back bar; the other four restrooms aren't wheelchair-accessible without assistance (though three have grab bars). Restrooms were upgraded in 2023.",
+      seating:
+        "A casual neighborhood bar with two indoor spaces plus a big leafy back patio and garden with heaters and picnic-style seating. Seating is first-come — arrive early on popular nights (like Salsa Sundays) for patio space.",
+      age: "21+ with valid ID.",
+      setTimes:
+        "No single standard — times vary by event. Bar hours run roughly Wed–Thu 5pm–12am, Fri 4pm–2am, Sat 3pm–2am, Sun 3pm–9pm (often closed Mon–Tue). Salsa Sundays usually starts around 3pm on the patio.",
+      boxOffice:
+        "Varies by event — many nights are free or low cover at the door; ticketed events (Salsa Sundays, special shows) are often sold in advance online (Eventbrite/DoTheBay). There's no dedicated box office.",
+      drinks:
+        "Full bar (cards accepted, on-site ATM); drinks can go out to the back patio. No documented re-entry policy.",
+      parking:
+        "Street parking is tough, especially weekends; a small (~$10) pay lot is across the street and there are loading meters out front. Muni 12, 14, 14R, 26, 49, and 67 serve it; 24th St Mission BART is 3–4 blocks north.",
+      vip: null,
+      notable:
+        "A long-running queer neighborhood bar founded in 1978 and a San Francisco Legacy Business, famous for its big leafy back patio and diverse programming — drag, burlesque, comedy, DJ nights, live bands, and the 30+-year Salsa Sundays, billed as the city's longest-running multicultural live-Latino dance party.",
+    },
+    sources: [
+      "https://www.elriosf.com/about/",
+      "https://en.wikipedia.org/wiki/El_Rio_(gay_bar)",
+      "https://48hills.org/2023/03/an-ode-to-the-fabulous-new-restrooms-of-el-rio/",
+    ],
+    lastVerified: "2026-06-05",
+  },
+  {
+    slug: "the-saloon",
+    name: "The Saloon",
+    matchKeys: ["saloon"],
+    website: "https://thesaloonsf.com",
+    address: "1232 Grant Ave, San Francisco, CA 94133",
+    neighborhood: "North Beach",
+    city: "San Francisco",
+    capacity: null,
+    agePolicyShort: "21+",
+    blurb:
+      "Widely regarded as SF's oldest bar (1861) and a premier live-blues dive in North Beach — a narrow, no-frills room with daily blues, rock, soul, and jazz acts.",
+    facts: {
+      ada: "Accessibility isn't publicly documented for this small 1860s building, and it shouldn't be assumed accessible. Contact the bar to ask about access before relying on it.",
+      seating:
+        "A narrow, intimate bar with very limited seating — stools at the bar and along the opposite wall with a narrow drink shelf, no tables, and standing room once it's busy. Arrive early (e.g., during the break between the afternoon and night sets) for a seat.",
+      age: "21+ only.",
+      setTimes:
+        "Open daily from around noon to ~1:30–2am. Live music usually runs in two windows — an afternoon set roughly 4–8pm and a late-night set roughly 9:30pm–1:30am.",
+      boxOffice:
+        "Cash only, with no advance or online tickets — cover is paid at the door (often free in the afternoon, around $5 on busy nights), and a tip jar is passed for the band. No service fees since there's no online sale.",
+      drinks:
+        "Full bar, cash only, with a commonly reported one-drink minimum. Indoor bar only (no patio). No documented re-entry policy.",
+      parking:
+        "Driving is discouraged — street parking is very scarce and nearby garages run ~$20–40, so take transit or rideshare. Montgomery St BART is about 0.7–1 mile away, with frequent Muni nearby.",
+      vip: null,
+      notable:
+        "Widely regarded as the oldest bar in San Francisco, founded in 1861 (it survived the 1906 earthquake and fire). A no-frills dive treasured as one of the city's premier live-blues rooms, with daily blues/rock/soul/jazz acts and its historic 1860s wooden bar.",
+    },
+    sources: [
+      "https://thesaloonsf.com/",
+      "https://en.wikipedia.org/wiki/The_Saloon",
+      "https://www.yelp.com/biz/the-saloon-san-francisco",
+    ],
+    lastVerified: "2026-06-05",
+  },
 ];
 
 const BY_SLUG = new Map(VENUES.map((v) => [v.slug, v]));
