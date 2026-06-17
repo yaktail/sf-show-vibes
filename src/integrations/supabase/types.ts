@@ -17,6 +17,7 @@ export type Database = {
       band_tracks: {
         Row: {
           artist_name: string | null
+          artwork_url: string | null
           band_name: string
           checked_at: string
           preview_url: string | null
@@ -28,6 +29,7 @@ export type Database = {
         }
         Insert: {
           artist_name?: string | null
+          artwork_url?: string | null
           band_name: string
           checked_at?: string
           preview_url?: string | null
@@ -39,6 +41,7 @@ export type Database = {
         }
         Update: {
           artist_name?: string | null
+          artwork_url?: string | null
           band_name?: string
           checked_at?: string
           preview_url?: string | null

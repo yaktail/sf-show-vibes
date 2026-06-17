@@ -1,60 +1,48 @@
-## SF Live Music This Week
+## Why most play buttons disappeared
 
-A single-page weekly schedule of SF live music, sourced from foopee.com (Steve Koepke's "The List"), grouped by date, filterable by venue, with an inline Spotify player for each band (link out when no track is found).
+Newsprint mode (and every other view) only shows a play button when the band's row in `band_tracks` has at least one `preview_urls` entry. Right now:
 
-### How it works
+- 305 distinct bands are on shows in the next 7 days
+- Only **9** of them have any preview URL cached
+- **286** have never been resolved at all
 
-1. A scheduled job scrapes foopee's "by-date" page for the current week once a day.
-2. The parser extracts shows: date, venue, bands, time, price, age restriction.
-3. For each unique band, we look up the top track on Spotify and cache the track ID.
-4. Results are cached in the database; the page reads from cache (fast, no scrape on visit).
-5. Frontend renders a date-grouped list with a venue filter dropdown and a Spotify embed per show (falls back to a "Search on Spotify" link if no match).
+The data pipeline is healthy up to the iTunes step:
 
-### Pages
+- The cron (`/api/public/cron/refresh`) ran every day this week — 363 shows were freshly scraped today at 13:00 UTC.
+- But every run since **June 9** finished in ~1 second with `bands_enriched: 0`. The last healthy run was June 8 (915 bands in ~23 minutes).
 
-- `/` — Weekly schedule. Header, venue filter, date-grouped show cards with embedded players. Last-updated timestamp.
+### Root cause
 
-### Data model (Lovable Cloud)
+`src/lib/refresh.server.ts` treats the first iTunes 403 as fatal:
 
-- `shows` — id, show_date, venue, bands (text[]), time, price, age, raw_line, week_key, scraped_at
-- `band_tracks` — band_name (pk), spotify_track_id (nullable), spotify_url (nullable), checked_at
-- `scrape_runs` — id, started_at, finished_at, shows_count, status, error
+```ts
+if (e instanceof ITunesRateLimitedError) {
+  rateLimited = true;   // -> break out of the whole enrichment loop
+  break;
+}
+```
 
-### Backend
+Cloudflare Workers share egress IPs with millions of other tenants, and Apple's iTunes Search API aggressively 403s those ranges. As soon as the cron's first call gets a 403, the loop bails before enriching anyone — and the next run, 24 hours later, hits the same wall. The schedule keeps refreshing, the cache keeps emptying out as bands roll off the 7‑day window, so coverage decays toward zero. That's what you're seeing.
 
-- Server function `scrapeFoopee` — fetches the current week's by-date page, parses `<li>` entries with regex/cheerio, upserts into `shows`, deletes stale rows for the week. Uses Lovable AI Gateway? No — pure HTML parsing, no AI needed.
-- Server function `enrichBandTracks` — for any band missing from `band_tracks` or older than 30 days, calls Spotify Search API and stores the top track. Batched, rate-limited.
-- Public route `/api/public/cron/refresh` — triggered daily by pg_cron; runs scrape then enrich. Protected by a shared secret header.
-- Server function `getThisWeek` — returns shows joined with `band_tracks` for the frontend.
+The two bands that do still play are the handful enriched before June 9 that are still on this week's bill.
 
-### Spotify integration
+## Fix
 
-- Requires a Spotify developer app (free): client ID + secret stored as Lovable Cloud secrets.
-- Server-side client-credentials flow (no user login needed) to call the Search API.
-- Embed renders `<iframe src="https://open.spotify.com/embed/track/{id}" />`. If no track, render a link to `https://open.spotify.com/search/{band}`.
+Make enrichment resilient to iTunes 403s instead of giving up:
 
-### Refresh
+1. **Back off, don't break.** On `ITunesRateLimitedError`, sleep with exponential backoff (e.g. 5s → 15s → 45s, capped) and continue to the next band. Keep a rolling counter; only abandon the run if we hit, say, 10 consecutive 403s (signaling a sustained block), otherwise resume.
+2. **Cap total wall time** at ~50s so we stay within Worker CPU budget, recording partial progress in `scrape_runs.bands_enriched`. Next run resumes where we left off because `needsPreview` already filters on `preview_urls.length === 0`.
+3. **Randomize User-Agent + add a small jitter** (250–750 ms) between requests to look less like a bot and reduce co-tenant collisions.
+4. **Schedule the cron more often** (e.g. every 3 hours instead of daily) so partial-progress runs catch up within a day even when iTunes is grumpy.
+5. **Log the failure mode** to `scrape_runs.error` when a run aborts due to sustained 403s, so this regression is visible next time.
 
-- pg_cron job runs `/api/public/cron/refresh` daily at 6am PT.
-- Manual refresh isn't exposed in v1 (keeps surface area small).
+### Files touched
 
-### What you'll need to provide
+- `src/lib/refresh.server.ts` — replace the `break` with backoff + per-run consecutive-403 budget + wall-time cap.
+- `src/lib/itunes.server.ts` — small UA randomization + jitter helper (no behavior change to callers).
+- `supabase/migrations/<new>.sql` — update the pg_cron schedule for `refresh` from daily to every 3 hours.
 
-- A Spotify developer app — I'll walk you through creating one at developer.spotify.com (5 min, free) and request the client ID + secret via Lovable's secret tool.
-- Lovable Cloud will be enabled for the database, cron, and secret storage.
+### Out of scope
 
-### Tech notes
-
-- Scraper: native `fetch` + a small regex/cheerio parser. Foopee's HTML has been stable for decades.
-- "This week" = today through today+6. Foopee paginates by week so we may need to fetch 1–2 pages depending on where the week boundary lands.
-- Rate limiting: Spotify allows plenty for this volume; we cache band → track for 30 days.
-- Embeds are lazy-loaded (only render iframe when card is in viewport) to keep the page fast.
-
-### Out of scope for v1
-
-- Search by artist
-- User favorites / login
-- Multiple weeks / calendar view
-- Push notifications
-
-These are easy follow-ups once v1 ships.
+- Switching off iTunes (e.g. back to Spotify, or to Deezer). We can revisit if 403s remain dominant after the changes above; the current code path is fine if it just stops surrendering on the first refusal.
+- Any UI changes in newsprint mode — the play button logic is correct, it just has no data to render.
