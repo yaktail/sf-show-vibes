@@ -94,19 +94,43 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         ...uniqueBands.filter(needsPreview),
         ...uniqueBands.filter(needsArtworkOnly),
       ];
-      let rateLimited = false;
+      // Worker wall-time guard: stop accepting new bands after ~50s so we
+      // always reach the scrape_runs status update. Next cron run resumes
+      // where we left off because needsPreview filters on empty preview_urls.
+      const startedAt = Date.now();
+      const WALL_BUDGET_MS = 4 * 60_000;
+      // Survive iTunes 403s instead of bailing on the first one. Back off,
+      // continue with the next band, and only give up the whole run if 403s
+      // are sustained (signaling a persistent block on this egress IP).
+      const BACKOFFS_MS = [5_000, 15_000, 45_000];
+      let consecutive403 = 0;
+      const MAX_CONSECUTIVE_403 = 10;
+      let lastErrorNote: string | null = null;
+
       for (const band of toEnrich) {
-        if (rateLimited) break;
+        if (Date.now() - startedAt > WALL_BUDGET_MS) {
+          lastErrorNote = "wall-time budget reached; partial run";
+          break;
+        }
+        if (consecutive403 >= MAX_CONSECUTIVE_403) {
+          lastErrorNote = `iTunes 403 sustained (${consecutive403} in a row); aborting run`;
+          console.error(lastErrorNote);
+          break;
+        }
         let match;
         let attempts = 0;
         while (attempts < 3) {
           try {
             match = await findPreviewsForBand(band);
+            consecutive403 = 0;
             break;
           } catch (e) {
             if (e instanceof ITunesRateLimitedError) {
-              // Stop the whole loop — next run resumes where we left off.
-              rateLimited = true;
+              consecutive403++;
+              const wait = BACKOFFS_MS[Math.min(consecutive403 - 1, BACKOFFS_MS.length - 1)];
+              await new Promise((r) => setTimeout(r, wait));
+              // Don't retry this band on 403 — move on so one stubborn IP
+              // block doesn't burn the whole wall-time budget on one name.
               break;
             }
             attempts++;
@@ -129,7 +153,17 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
         });
         enriched++;
         // Gentle pacing — iTunes tolerates ~20 req/min per IP before 403s.
-        await new Promise((r) => setTimeout(r, 1500));
+        // Small jitter so multiple Worker instances don't all hit at the same tick.
+        const jitter = 250 + Math.floor(Math.random() * 500);
+        await new Promise((r) => setTimeout(r, 1500 + jitter));
+      }
+
+      if (lastErrorNote) {
+        // Record on the run so this regression is visible in scrape_runs.
+        await supabaseAdmin
+          .from("scrape_runs")
+          .update({ error: lastErrorNote })
+          .eq("id", run.id);
       }
     }
 
