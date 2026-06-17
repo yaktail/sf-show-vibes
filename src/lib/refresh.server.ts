@@ -98,7 +98,7 @@ export async function runRefresh(): Promise<{ ok: true; shows: number; enriched:
       // always reach the scrape_runs status update. Next cron run resumes
       // where we left off because needsPreview filters on empty preview_urls.
       const startedAt = Date.now();
-      const WALL_BUDGET_MS = 50_000;
+      const WALL_BUDGET_MS = 4 * 60_000;
       // Survive iTunes 403s instead of bailing on the first one. Back off,
       // continue with the next band, and only give up the whole run if 403s
       // are sustained (signaling a persistent block on this egress IP).
