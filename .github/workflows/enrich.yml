@@ -1,0 +1,35 @@
+name: Enrich band previews
+
+# Resolves iTunes preview URLs for scheduled bands and writes them to Supabase.
+# Runs OFF Cloudflare because Apple 403s the Worker's datacenter IP; GitHub's
+# runner IP is not blocked. The Worker still scrapes shows hourly — this only
+# fills in the play buttons.
+
+on:
+  schedule:
+    # Hourly at :25, offset from the Worker's :00 scrape so shows are fresh.
+    - cron: "25 * * * *"
+  workflow_dispatch: # allow manual runs from the Actions tab
+
+# Don't pile up overlapping runs; the first backfill takes ~20 min.
+concurrency:
+  group: enrich
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run enrich
+        env:
+          # SUPABASE_URL is the public project URL (also shipped in the client
+          # bundle), so it's fine in plain text. The service-role key is secret.
+          SUPABASE_URL: https://klluqfawahehfpezmnfw.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
