@@ -2,8 +2,9 @@ name: Enrich band previews
 
 # Resolves iTunes preview URLs for scheduled bands and writes them to Supabase.
 # Runs OFF Cloudflare because Apple 403s the Worker's datacenter IP; GitHub's
-# runner IP is not blocked. The Worker still scrapes shows hourly — this only
-# fills in the play buttons.
+# runner IP is not blocked. The job reads shows via the public anon key, resolves
+# previews from iTunes, and POSTs them to the Worker's token-gated /enrich-write
+# endpoint (which holds the service_role key). The Worker still scrapes shows.
 
 on:
   schedule:
@@ -19,15 +20,16 @@ concurrency:
 jobs:
   enrich:
     runs-on: ubuntu-latest
+    # ENRICH_TOKEN lives in this environment's secrets (Settings → Environments).
+    environment: sfmusic.live
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run enrich
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/enrich.ts
         env:
           # URL + anon key are public (shipped in the client bundle), so they're
           # fine in plain text — the job only uses them to READ shows/band_tracks.
