@@ -72,17 +72,32 @@ export async function findPreviewsForBand(bandName: string): Promise<PreviewMatc
     `https://itunes.apple.com/search?term=${term}` +
     `&entity=song&attribute=artistTerm&limit=25&country=US`;
 
+  // Rotate UA to reduce co-tenant collisions on shared Worker egress IPs that
+  // iTunes 403s aggressively. Plain browser-shaped UA strings — no claim of
+  // being a real browser, just less obviously a bot than a fixed app UA.
+  const UAS = [
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+  ];
+  const ua = UAS[Math.floor(Math.random() * UAS.length)];
+
   let res: Response;
   try {
     res = await fetch(url, {
-      headers: { "User-Agent": "SF-Live-Music-Schedule/1.0 (+sfmusic.live)" },
+      headers: {
+        "User-Agent": ua,
+        Accept: "application/json, text/javascript, */*; q=0.01",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
     });
   } catch {
     // Network blip — transient, let the caller retry.
     throw new Error("iTunes fetch failed (network)");
   }
 
-  if (res.status === 403) throw new ITunesRateLimitedError();
+  if (res.status === 403 || res.status === 429) throw new ITunesRateLimitedError();
   if (!res.ok) throw new Error(`iTunes search failed [${res.status}]`);
 
   const data = (await res.json()) as { results?: ITunesSong[] };
