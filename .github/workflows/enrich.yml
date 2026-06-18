@@ -29,7 +29,10 @@ jobs:
       - run: npm ci
       - run: npm run enrich
         env:
-          # SUPABASE_URL is the public project URL (also shipped in the client
-          # bundle), so it's fine in plain text. The service-role key is secret.
+          # URL + anon key are public (shipped in the client bundle), so they're
+          # fine in plain text — the job only uses them to READ shows/band_tracks.
+          # Writes go to the token-gated Worker endpoint; only the token is secret.
           SUPABASE_URL: https://klluqfawahehfpezmnfw.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtsbHVxZmF3YWhlaGZwZXptbmZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzNzEwODIsImV4cCI6MjA5Mzk0NzA4Mn0.h01EWZzkeKqdun9EISi74hi5p9SaVvJFP65QAoLjAHE
+          ENRICH_ENDPOINT: https://sfmusic.live/api/public/cron/enrich-write
+          ENRICH_TOKEN: ${{ secrets.ENRICH_TOKEN }}

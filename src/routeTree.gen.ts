@@ -18,6 +18,7 @@ import { Route as ArtistsIndexRouteImport } from './routes/artists.index'
 import { Route as VenuesSlugRouteImport } from './routes/venues.$slug'
 import { Route as ArtistsSlugRouteImport } from './routes/artists.$slug'
 import { Route as ApiPublicCronRefreshRouteImport } from './routes/api/public/cron/refresh'
+import { Route as ApiPublicCronEnrichWriteRouteImport } from './routes/api/public/cron/enrich-write'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -64,6 +65,12 @@ const ApiPublicCronRefreshRoute = ApiPublicCronRefreshRouteImport.update({
   path: '/api/public/cron/refresh',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronEnrichWriteRoute =
+  ApiPublicCronEnrichWriteRouteImport.update({
+    id: '/api/public/cron/enrich-write',
+    path: '/api/public/cron/enrich-write',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/venues/$slug': typeof VenuesSlugRoute
   '/artists/': typeof ArtistsIndexRoute
   '/venues/': typeof VenuesIndexRoute
+  '/api/public/cron/enrich-write': typeof ApiPublicCronEnrichWriteRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +93,7 @@ export interface FileRoutesByTo {
   '/venues/$slug': typeof VenuesSlugRoute
   '/artists': typeof ArtistsIndexRoute
   '/venues': typeof VenuesIndexRoute
+  '/api/public/cron/enrich-write': typeof ApiPublicCronEnrichWriteRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
 export interface FileRoutesById {
@@ -97,6 +106,7 @@ export interface FileRoutesById {
   '/venues/$slug': typeof VenuesSlugRoute
   '/artists/': typeof ArtistsIndexRoute
   '/venues/': typeof VenuesIndexRoute
+  '/api/public/cron/enrich-write': typeof ApiPublicCronEnrichWriteRoute
   '/api/public/cron/refresh': typeof ApiPublicCronRefreshRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/venues/$slug'
     | '/artists/'
     | '/venues/'
+    | '/api/public/cron/enrich-write'
     | '/api/public/cron/refresh'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/venues/$slug'
     | '/artists'
     | '/venues'
+    | '/api/public/cron/enrich-write'
     | '/api/public/cron/refresh'
   id:
     | '__root__'
@@ -132,6 +144,7 @@ export interface FileRouteTypes {
     | '/venues/$slug'
     | '/artists/'
     | '/venues/'
+    | '/api/public/cron/enrich-write'
     | '/api/public/cron/refresh'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +157,7 @@ export interface RootRouteChildren {
   VenuesSlugRoute: typeof VenuesSlugRoute
   ArtistsIndexRoute: typeof ArtistsIndexRoute
   VenuesIndexRoute: typeof VenuesIndexRoute
+  ApiPublicCronEnrichWriteRoute: typeof ApiPublicCronEnrichWriteRoute
   ApiPublicCronRefreshRoute: typeof ApiPublicCronRefreshRoute
 }
 
@@ -212,6 +226,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRefreshRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/enrich-write': {
+      id: '/api/public/cron/enrich-write'
+      path: '/api/public/cron/enrich-write'
+      fullPath: '/api/public/cron/enrich-write'
+      preLoaderRoute: typeof ApiPublicCronEnrichWriteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -224,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   VenuesSlugRoute: VenuesSlugRoute,
   ArtistsIndexRoute: ArtistsIndexRoute,
   VenuesIndexRoute: VenuesIndexRoute,
+  ApiPublicCronEnrichWriteRoute: ApiPublicCronEnrichWriteRoute,
   ApiPublicCronRefreshRoute: ApiPublicCronRefreshRoute,
 }
 export const routeTree = rootRouteImport

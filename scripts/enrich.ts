@@ -1,22 +1,25 @@
 // Standalone band-preview enrichment — runs OFF the Cloudflare Worker.
 //
 // Why this exists: Apple's iTunes Search API returns 403 to the Worker's shared
-// datacenter egress IP, so the in-Worker cron enriches 0 bands (it scrapes shows
-// fine, but every iTunes call is rate-limited). This script does the *enrichment*
-// half of runRefresh from a non-blocked IP (GitHub Actions / a dev box), reading
-// the shows the Worker already scraped and writing playable preview URLs back to
-// band_tracks. The Worker keeps scraping; this fills in the play buttons.
+// datacenter egress IP, so the in-Worker cron scrapes shows fine but enriches 0
+// bands — most acts get no play button. This script runs from a non-blocked IP
+// (GitHub Actions): it READS the shows the Worker already scraped (public anon
+// key), resolves preview URLs from iTunes, and POSTs the results to the Worker's
+// token-gated /enrich-write endpoint, which holds the service_role key and does
+// the band_tracks upsert. The key never leaves the Worker.
 //
-// Run: SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run enrich
+// Env:
+//   SUPABASE_URL        public project URL          (reads)
+//   SUPABASE_ANON_KEY   public publishable key      (reads)
+//   ENRICH_ENDPOINT     https://…/api/public/cron/enrich-write  (writes)
+//   ENRICH_TOKEN        shared secret, matches the Worker's ENRICH_TOKEN
 import { createClient } from "@supabase/supabase-js";
-import { findPreviewsForBand, ITunesRateLimitedError } from "../src/lib/itunes.server";
+import { findPreviewsForBand, ITunesRateLimitedError, type PreviewMatch } from "../src/lib/itunes.server";
 import { pacificToday, addDays, SCHEDULE_DAYS_AHEAD } from "../src/lib/schedule-window";
 
 const STALE_DAYS = 30;
-// Pacing between iTunes calls. iTunes tolerates ~20-40 req/min per IP before
-// 403s; 1500ms (≈40/min) matches the Worker's proven setting. Override with
-// ENRICH_PACE_MS if a fresh runner IP needs gentler pacing.
 const PACE_MS = Number(process.env.ENRICH_PACE_MS ?? 1500);
+const WRITE_BATCH = 50;
 
 function env(name: string): string {
   const v = process.env[name];
@@ -27,12 +30,39 @@ function env(name: string): string {
   return v;
 }
 
-const supabase = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+const SUPABASE_URL = env("SUPABASE_URL");
+const ANON_KEY = env("SUPABASE_ANON_KEY");
+const ENRICH_ENDPOINT = env("ENRICH_ENDPOINT");
+const ENRICH_TOKEN = env("ENRICH_TOKEN");
+
+// Anon key gives read access to shows + band_tracks (writes go through the
+// Worker endpoint, which has the service_role key).
+const supabase = createClient(SUPABASE_URL, ANON_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "").trim();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type WriteRow = { band_name: string } & PreviewMatch;
+
+// POST a batch of resolved rows to the Worker, which upserts them.
+async function flush(rows: WriteRow[]): Promise<void> {
+  if (!rows.length) return;
+  const res = await fetch(ENRICH_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${ENRICH_TOKEN}`,
+    },
+    body: JSON.stringify({ rows }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`write endpoint ${res.status}: ${text.slice(0, 200)}`);
+  }
+}
 
 async function main() {
   const startStr = pacificToday();
@@ -47,8 +77,7 @@ async function main() {
   if (error) throw error;
 
   // Priority order (mirrors refresh.server.ts): SF headliners, other
-  // headliners, then everyone else — so a time-limited run still covers the
-  // most user-visible bands first.
+  // headliners, then everyone else.
   const isSfVenue = (v: string) =>
     /,\s*s\.?\s*f\.?\s*$/i.test(v) || /,\s*s\.?f\.?,/i.test(v);
   const tier1: string[] = [];
@@ -78,7 +107,6 @@ async function main() {
 
   const staleCutoff = new Date(Date.now() - STALE_DAYS * 86400_000).toISOString();
 
-  // band_tracks rows for these bands (chunked — .in() lists have a URL limit).
   const existingMap = new Map<string, {
     band_name: string;
     checked_at: string;
@@ -113,11 +141,13 @@ async function main() {
   ];
   console.log(`[enrich] ${toEnrich.length} bands need enrichment`);
 
-  let enriched = 0;
+  let resolved = 0;
   let withPreview = 0;
   let misses = 0;
+  let pending: WriteRow[] = [];
+
   for (const band of toEnrich) {
-    let match;
+    let match: PreviewMatch | undefined;
     let attempts = 0;
     while (attempts < 3) {
       try {
@@ -126,10 +156,11 @@ async function main() {
       } catch (e) {
         if (e instanceof ITunesRateLimitedError) {
           console.error(
-            `[enrich] 403 RATE LIMITED on "${band}" after ${enriched} enriched — ` +
-              `this runner's IP is throttled by iTunes. Stopping.`,
+            `[enrich] 403 RATE LIMITED on "${band}" after ${resolved} resolved — ` +
+              `this runner's IP is throttled by iTunes. Flushing and stopping.`,
           );
-          await summarize(enriched, withPreview, misses, toEnrich.length, true);
+          await flush(pending);
+          summarize(resolved, withPreview, misses, toEnrich.length, true);
           return;
         }
         attempts++;
@@ -142,42 +173,35 @@ async function main() {
       }
     }
     if (!match) continue;
-    const { error: upErr } = await supabase.from("band_tracks").upsert({
-      band_name: band,
-      artist_name: match.artist_name,
-      store_url: match.store_url,
-      preview_urls: match.preview_urls,
-      artwork_url: match.artwork_url,
-      checked_at: new Date().toISOString(),
-    });
-    if (upErr) throw upErr;
-    enriched++;
+    pending.push({ band_name: band, ...match });
+    resolved++;
     if (match.preview_urls.length) withPreview++;
     else misses++;
-    if (enriched % 25 === 0) {
-      console.log(`[enrich]   …${enriched}/${toEnrich.length} (${withPreview} with previews)`);
+    if (pending.length >= WRITE_BATCH) {
+      await flush(pending);
+      pending = [];
+      console.log(`[enrich]   …${resolved}/${toEnrich.length} written (${withPreview} with previews)`);
     }
     await sleep(PACE_MS);
   }
 
-  await summarize(enriched, withPreview, misses, toEnrich.length, false);
+  await flush(pending);
+  summarize(resolved, withPreview, misses, toEnrich.length, false);
 }
 
-async function summarize(
-  enriched: number,
+function summarize(
+  resolved: number,
   withPreview: number,
   misses: number,
   total: number,
   rateLimited: boolean,
 ) {
   console.log(
-    `[enrich] done — enriched ${enriched}/${total} ` +
+    `[enrich] done — wrote ${resolved}/${total} ` +
       `(${withPreview} got previews, ${misses} honest misses)` +
       (rateLimited ? " [STOPPED: rate limited]" : ""),
   );
 }
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 main().catch((e) => {
   console.error("[enrich] fatal:", e);
