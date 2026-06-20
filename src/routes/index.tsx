@@ -230,11 +230,11 @@ function BandRow({
       </div>
       {hasTrack && (
         <a
-          href={link}
+          href={`https://open.spotify.com/search/${encodeURIComponent(band)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
-          aria-label="Open on Apple Music"
+          aria-label={`Open ${band} on Spotify`}
         >
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
@@ -343,12 +343,12 @@ function NewsprintRow({ show }: { show: WeekShow }) {
             {headliner}
           </Link>
           <a
-            href={track?.store_url ?? `https://music.apple.com/us/search?term=${encodeURIComponent(headliner)}`}
+            href={`https://open.spotify.com/search/${encodeURIComponent(headliner)}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open ${headliner} on Apple Music`}
+            aria-label={`Open ${headliner} on Spotify`}
             className="text-muted-foreground hover:text-primary"
-            title="Open on Apple Music"
+            title="Open on Spotify"
           >
             <ExternalLink className="h-3 w-3" />
           </a>
