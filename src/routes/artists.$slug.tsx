@@ -155,16 +155,14 @@ function ArtistPage() {
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <PlayButton name={a.name} previewUrls={a.previewUrls} />
-                {a.storeUrl && (
-                  <a
-                    href={a.storeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/60 px-3 py-2 text-xs text-foreground transition hover:border-primary hover:text-primary"
-                  >
-                    <ExternalLink className="h-3 w-3" /> Listen on Apple Music
-                  </a>
-                )}
+                <a
+                  href={`https://open.spotify.com/search/${encodeURIComponent(a.name)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/60 px-3 py-2 text-xs text-foreground transition hover:border-primary hover:text-primary"
+                >
+                  <ExternalLink className="h-3 w-3" /> Listen on Spotify
+                </a>
               </div>
             </div>
           </div>
