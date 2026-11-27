@@ -1,0 +1,33 @@
+name: Keepalive
+
+# GitHub auto-disables ALL scheduled workflows in a repo after 60 days with no
+# commits pushed to it (workflow *runs* don't count as activity) — and it does
+# NOT re-enable them on its own once commits resume. That's what silently
+# killed `enrich.yml` for ~2 months. This job pushes a trivial commit well
+# inside that 60-day window so the clock never lapses, keeping enrich.yml
+# (and any other scheduled workflow) alive without manual intervention.
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # 06:00 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Touch keepalive marker
+        run: |
+          mkdir -p .github
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .github/last-keepalive.txt
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/last-keepalive.txt
+          git diff --cached --quiet || git commit -m "chore: keepalive ping to prevent scheduled-workflow auto-disable"
+          git push
