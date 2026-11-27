@@ -118,11 +118,11 @@ function BandRow({
       </span>
       {hasTrack && (
         <a
-          href={link}
+          href={`https://open.spotify.com/search/${encodeURIComponent(band)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground"
-          aria-label="Open on Apple Music"
+          aria-label={`Open ${band} on Spotify`}
         >
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
