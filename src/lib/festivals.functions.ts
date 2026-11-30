@@ -101,15 +101,6 @@ const FESTIVALS: Festival[] = [
     location: "Golden Gate Park, San Francisco, CA",
     bands: [],
   },
-  {
-    slug: "hangtown",
-    name: "Hangtown Halloween Ball",
-    startDate: "2027-10-15",
-    endDate: "2027-10-17",
-    dateLabel: "October (TBA)",
-    location: "El Dorado County Fairgrounds, Placerville, CA",
-    bands: [],
-  },
 ];
 
 export type TrackInfo = {
