@@ -21,8 +21,10 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # CLOUDFLARE_API_TOKEN (+ optionally CLOUDFLARE_ACCOUNT_ID) live in this
-    # environment's secrets (Settings → Environments → sfmusic.live).
+    # CLOUDFLARE_SECRET (the API token; named by the user, not the wrangler
+    # default) lives in this environment's secrets (Settings → Environments →
+    # sfmusic.live). CLOUDFLARE_ACCOUNT_ID isn't set — wrangler falls back to
+    # auto-detecting the account from the token if it only has access to one.
     environment: sfmusic.live
     timeout-minutes: 15
     steps:
@@ -34,5 +36,5 @@ jobs:
       - run: bun run build
       - run: npx wrangler deploy --config dist/server/wrangler.json
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SECRET }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
