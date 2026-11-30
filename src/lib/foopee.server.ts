@@ -23,7 +23,7 @@ export type ParsedShow = {
 
 function fetchText(url: string): Promise<string> {
   return fetch(url, {
-    headers: { "User-Agent": "SF-Live-Music-Schedule/1.0 (+lovable.app)" },
+    headers: { "User-Agent": "SF-Live-Music-Schedule/1.0 (+https://sfmusic.live)" },
   }).then((r) => {
     if (!r.ok) throw new Error(`Foopee fetch failed ${r.status} for ${url}`);
     return r.text();
