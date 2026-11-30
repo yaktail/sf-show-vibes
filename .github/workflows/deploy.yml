@@ -22,9 +22,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     # CLOUDFLARE_SECRET (the API token; named by the user, not the wrangler
-    # default) lives in this environment's secrets (Settings → Environments →
-    # sfmusic.live). CLOUDFLARE_ACCOUNT_ID isn't set — wrangler falls back to
-    # auto-detecting the account from the token if it only has access to one.
+    # default) and CLOUDFLARE_ACCOUNT_ID live in this environment's secrets
+    # (Settings → Environments → sfmusic.live).
     environment: sfmusic.live
     timeout-minutes: 15
     steps:
@@ -34,6 +33,11 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run build
+      # nitro's generated config has no `workers_dev`/`routes`, so non-interactive
+      # wrangler refuses to guess where the worker should receive traffic. This
+      # only grants the workers.dev route as a fallback — it doesn't touch the
+      # Custom Domain binding (sfmusic.live) already configured on the account.
+      - run: jq '. + {workers_dev: true}' dist/server/wrangler.json > /tmp/wrangler.json && mv /tmp/wrangler.json dist/server/wrangler.json
       - run: npx wrangler deploy --config dist/server/wrangler.json
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SECRET }}
