@@ -33,12 +33,13 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run build
-      # nitro's generated config has no `workers_dev`/`routes`, so non-interactive
-      # wrangler refuses to guess where the worker should receive traffic. This
-      # only grants the workers.dev route as a fallback — it doesn't touch the
-      # Custom Domain binding (sfmusic.live) already configured on the account.
+      # nitro's generated config has no routes, so non-interactive wrangler
+      # refuses to guess where the worker should receive traffic. sfmusic.live
+      # is the account's existing Custom Domain binding (confirmed live);
+      # declaring it here with custom_domain:true re-asserts that same binding
+      # on every deploy instead of needing an unused workers.dev fallback.
       - run: |
-          jq '. + {workers_dev: true}' dist/server/wrangler.json > /tmp/wrangler.json
+          jq '. + {routes: [{pattern: "sfmusic.live", custom_domain: true}]}' dist/server/wrangler.json > /tmp/wrangler.json
           mv /tmp/wrangler.json dist/server/wrangler.json
       - run: npx wrangler deploy --config dist/server/wrangler.json
         env:
