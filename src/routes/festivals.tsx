@@ -20,13 +20,13 @@ export const Route = createFileRoute("/festivals")({
   },
   head: () => ({
     meta: [
-      { title: "California Music Festivals 2026 — Lineups & Previews" },
+      { title: "California Music Festivals 2027 — Lineups & Previews" },
       {
         name: "description",
         content:
           "Upcoming California music festivals with dates, locations, full lineups, and a song preview for every band.",
       },
-      { property: "og:title", content: "California Music Festivals 2026 — Lineups & Previews" },
+      { property: "og:title", content: "California Music Festivals 2027 — Lineups & Previews" },
       {
         property: "og:description",
         content: "Upcoming California music festivals with dates, locations, and band song previews.",
@@ -44,8 +44,9 @@ function festivalsJsonLd(festivals: Festival[]) {
     "@context": "https://schema.org",
     "@type": "MusicEvent",
     name: f.name,
-    startDate: f.startDate,
-    endDate: f.endDate,
+    // Dates not yet announced: omit startDate/endDate rather than publish a
+    // nominal placeholder as fact in structured data.
+    ...(f.dateLabel ? {} : { startDate: f.startDate, endDate: f.endDate }),
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: { "@type": "Place", name: f.location },
@@ -183,7 +184,7 @@ function FestivalsPage() {
                 <h2 className="font-display text-xl font-semibold text-foreground">{f.name}</h2>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3 w-3" /> {fmtRange(f.startDate, f.endDate)}
+                    <Calendar className="h-3 w-3" /> {f.dateLabel ?? fmtRange(f.startDate, f.endDate)}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-3 w-3" /> {f.location}
