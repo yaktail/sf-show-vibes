@@ -3,14 +3,20 @@ import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 import viteReact from "@vitejs/plugin-react";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
 
 // Previously built on @lovable.dev/vite-tanstack-config. Replaced with the
 // equivalent plain-Vite config (same plugins, same options) so the app no
-// longer depends on Lovable's platform or packages for anything — this is
-// exactly what that wrapper already produced outside Lovable's own hosted
-// sandbox, which is the only environment this project ever actually runs in
-// now.
-export default defineConfig(({ mode }) => {
+// longer depends on Lovable's platform or packages for anything.
+//
+// The nitro plugin (cloudflare-module preset) is the piece that actually
+// produces a deployable Worker — dist/server/wrangler.json + dist/client
+// assets, wired up by .github/workflows/deploy.yml. Lovable's wrapper only
+// ever enabled this inside its own hosted sandbox (silently, via an env-var
+// check), which is why `git push` alone never deployed anything — Lovable's
+// own backend was doing this build+deploy step out of band. Build-only, same
+// as upstream: it must not run during `vite dev`.
+export default defineConfig(({ mode, command }) => {
   const loadedEnv = loadEnv(mode, process.cwd(), "VITE_");
   const envDefine: Record<string, string> = {};
   for (const [key, value] of Object.entries(loadedEnv)) {
@@ -52,6 +58,15 @@ export default defineConfig(({ mode }) => {
         server: { entry: "server" },
       }),
       viteReact(),
+      ...(command === "build"
+        ? [
+            nitro({
+              preset: "cloudflare-module",
+              output: { dir: "dist", serverDir: "dist/server", publicDir: "dist/client" },
+              cloudflare: { nodeCompat: true, deployConfig: true },
+            }),
+          ]
+        : []),
     ],
   };
 
