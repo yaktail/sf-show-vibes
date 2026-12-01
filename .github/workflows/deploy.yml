@@ -38,8 +38,19 @@ jobs:
       # is the account's existing Custom Domain binding (confirmed live);
       # declaring it here with custom_domain:true re-asserts that same binding
       # on every deploy instead of needing an unused workers.dev fallback.
+      #
+      # `vars` (plaintext, public-safe — same values as enrich.yml) must be
+      # declared here or `wrangler deploy` wipes any dashboard-added ones on
+      # the next push. SUPABASE_SERVICE_ROLE_KEY is a dashboard-managed Worker
+      # secret, untouched by this — it must never go in `vars`.
       - run: |
-          jq '. + {routes: [{pattern: "sfmusic.live", custom_domain: true}]}' dist/server/wrangler.json > /tmp/wrangler.json
+          jq '. + {
+            routes: [{pattern: "sfmusic.live", custom_domain: true}],
+            vars: {
+              SUPABASE_URL: "https://klluqfawahehfpezmnfw.supabase.co",
+              SUPABASE_PUBLISHABLE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtsbHVxZmF3YWhlaGZwZXptbmZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzNzEwODIsImV4cCI6MjA5Mzk0NzA4Mn0.h01EWZzkeKqdun9EISi74hi5p9SaVvJFP65QAoLjAHE"
+            }
+          }' dist/server/wrangler.json > /tmp/wrangler.json
           mv /tmp/wrangler.json dist/server/wrangler.json
       - run: npx wrangler deploy --config dist/server/wrangler.json
         env:
