@@ -1,15 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { runRefresh } from "@/lib/refresh.server";
 
-// TEMP DIAGNOSTIC — full error serialization instead of just .message.
-function serialize(e: unknown): string {
-  try {
-    return JSON.stringify(e, Object.getOwnPropertyNames(e as object));
-  } catch {
-    return String(e);
-  }
-}
-
 export const Route = createFileRoute("/api/public/cron/refresh")({
   server: {
     handlers: {
@@ -18,8 +9,9 @@ export const Route = createFileRoute("/api/public/cron/refresh")({
           const result = await runRefresh();
           return Response.json(result);
         } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
           console.error("refresh error:", e);
-          return new Response(JSON.stringify({ ok: false, error: serialize(e) }), {
+          return new Response(JSON.stringify({ ok: false, error: msg }), {
             status: 500,
             headers: { "Content-Type": "application/json" },
           });
@@ -30,7 +22,8 @@ export const Route = createFileRoute("/api/public/cron/refresh")({
           const result = await runRefresh();
           return Response.json(result);
         } catch (e) {
-          return new Response(JSON.stringify({ ok: false, error: serialize(e) }), {
+          const msg = e instanceof Error ? e.message : String(e);
+          return new Response(JSON.stringify({ ok: false, error: msg }), {
             status: 500,
             headers: { "Content-Type": "application/json" },
           });
