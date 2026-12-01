@@ -32,7 +32,13 @@ export const Route = createFileRoute("/")({
     } catch (err) {
       console.error("home loader failed, rendering empty shell:", err);
       // TEMP DIAGNOSTIC — surface the real error instead of swallowing it.
-      return { shows: [], lastUpdated: `DEBUG: ${err instanceof Error ? err.message : String(err)}` };
+      let detail: string;
+      try {
+        detail = JSON.stringify(err, Object.getOwnPropertyNames(err as object));
+      } catch {
+        detail = String(err);
+      }
+      return { shows: [], lastUpdated: `DEBUG: ${detail}` };
     }
   },
   head: () => ({
