@@ -34,7 +34,7 @@ jobs:
           # URL + anon key are public (shipped in the client bundle), so they're
           # fine in plain text — the job only uses them to READ shows/band_tracks.
           # Writes go to the token-gated Worker endpoint; only the token is secret.
-          SUPABASE_URL: https://klluqfawahehfpezmnfw.supabase.co
-          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtsbHVxZmF3YWhlaGZwZXptbmZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzNzEwODIsImV4cCI6MjA5Mzk0NzA4Mn0.h01EWZzkeKqdun9EISi74hi5p9SaVvJFP65QAoLjAHE
+          SUPABASE_URL: https://zbiltgiimgvnxwmbfsdh.supabase.co
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpiaWx0Z2lpbWd2bnh3bWJmc2RoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDcyMjgsImV4cCI6MjExMTcyMzIyOH0.9yj5yfX3zKJXQPlsFEwWh5vBp1PNfqomqfsRFO3xsuU
           ENRICH_ENDPOINT: https://sfmusic.live/api/public/cron/enrich-write
           ENRICH_TOKEN: ${{ secrets.ENRICH_TOKEN }}

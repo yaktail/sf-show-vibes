@@ -31,14 +31,7 @@ export const Route = createFileRoute("/")({
       return await getThisWeek();
     } catch (err) {
       console.error("home loader failed, rendering empty shell:", err);
-      // TEMP DIAGNOSTIC — surface the real error instead of swallowing it.
-      let detail: string;
-      try {
-        detail = JSON.stringify(err, Object.getOwnPropertyNames(err as object));
-      } catch {
-        detail = String(err);
-      }
-      return { shows: [], lastUpdated: `DEBUG: ${detail}` };
+      return { shows: [], lastUpdated: null };
     }
   },
   head: () => ({
@@ -508,12 +501,8 @@ function SchedulePage() {
                 >
                   foopee.com
                 </a>
-                {data?.lastUpdated?.startsWith("DEBUG:") ? (
-                  <> · {data.lastUpdated}</>
-                ) : (
-                  data?.lastUpdated && (
-                    <> · updated {new Date(data.lastUpdated).toLocaleDateString()}</>
-                  )
+                {data?.lastUpdated && (
+                  <> · updated {new Date(data.lastUpdated).toLocaleDateString()}</>
                 )}
               </p>
             </div>
